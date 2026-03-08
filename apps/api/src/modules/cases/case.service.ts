@@ -1,4 +1,4 @@
-import { prismaWrite, prismaRead, Case, CaseStatus, Prisma } from '@ccmp/database';
+import { prismaWrite, prismaRead, Case, CaseStatus, Prisma, indexCase } from '@ccmp/database';
 import { CreateCaseDto, ListCasesQuery } from './case.dto';
 import { BadRequestError, NotFoundError, ConflictError, ForbiddenError } from '../../lib/errors';
 import { AuthUser } from '../../middleware/auth';
@@ -106,6 +106,9 @@ export class CaseService {
       })
     );
 
+    // 5. Fire and forget Meilisearch indexing
+    indexCase(newCase).catch(console.error);
+
     return newCase;
   }
 
@@ -167,6 +170,12 @@ export class CaseService {
 
     // Fetch the updated case to return
     const updatedCase = await prismaRead.case.findUnique({ where: { id: caseId } });
+    
+    // Update Meilisearch asynchronously
+    if (updatedCase) {
+      indexCase(updatedCase).catch(console.error);
+    }
+    
     return updatedCase!;
   }
 

@@ -5,6 +5,7 @@ import { Card, Title, Text, Grid, Metric, Badge, Table, TableHead, TableRow, Tab
 import { io, Socket } from 'socket.io-client';
 import { useQuery } from '@tanstack/react-query';
 import { fetchServer } from '@/lib/fetch';
+import { SearchBar } from '@/components/SearchBar';
 
 interface QueueData {
   caseCountsByStatus: Record<string, number>;
@@ -61,8 +62,15 @@ export default function SupervisorDashboard() {
 
   return (
     <main className="p-6">
-      <Title>Live Supervisor Dashboard</Title>
-      <Text>Real-time overview of contact center queues, agent state, and SLA health.</Text>
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <Title>Live Supervisor Dashboard</Title>
+          <Text>Real-time overview of contact center queues, agent state, and SLA health.</Text>
+        </div>
+        <div className="w-96">
+          <SearchBar />
+        </div>
+      </div>
 
       <Grid numItemsSm={2} numItemsLg={3} className="gap-6 mt-6">
         {stats.map((item) => (

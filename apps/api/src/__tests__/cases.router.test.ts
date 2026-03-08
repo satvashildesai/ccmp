@@ -20,6 +20,26 @@ vi.mock('../middleware/auth', () => ({
 // Mock CaseService entirely to isolate the router, zod, and controllers.
 vi.mock('../modules/cases/case.service');
 
+// Mock Database exports manually to prevent importing the actual Meilisearch client
+vi.mock('@ccmp/database', () => ({
+  meiliClient: {
+    index: vi.fn().mockReturnValue({
+      search: vi.fn().mockResolvedValue({ hits: [] })
+    })
+  },
+  prismaWrite: {
+    case: { create: vi.fn(), update: vi.fn() },
+    caseEvent: { create: vi.fn() },
+    caseNote: { create: vi.fn() }
+  },
+  prismaRead: {
+    case: { findUnique: vi.fn(), findMany: vi.fn() }
+  },
+  CaseChannel: { PHONE: 'PHONE', EMAIL: 'EMAIL', CHAT: 'CHAT' },
+  CasePriority: { LOW: 'LOW', MEDIUM: 'MEDIUM', HIGH: 'HIGH', URGENT: 'URGENT' },
+  CaseStatus: { NEW: 'NEW', ASSIGNED: 'ASSIGNED', IN_PROGRESS: 'IN_PROGRESS', RESOLVED: 'RESOLVED', CLOSED: 'CLOSED' }
+}));
+
 describe('Cases Router Integration', () => {
   beforeEach(() => {
     vi.clearAllMocks();

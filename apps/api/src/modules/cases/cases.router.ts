@@ -3,6 +3,7 @@ import { authenticate, requireRole } from '../../middleware/auth';
 import { validateBody, validateQuery } from '../../middleware/validate';
 import { CaseService } from './case.service';
 import { CreateCaseSchema, UpdateStatusSchema, ListCasesQuerySchema } from './case.dto';
+import { meiliClient } from '@ccmp/database';
 
 export const casesRouter = Router();
 const caseService = new CaseService();
@@ -28,8 +29,43 @@ casesRouter.post('/', validateBody(CreateCaseSchema), async (req: Request, res: 
   res.status(201).json(newCase);
 });
 
-casesRouter.get('/search', async (_req: Request, res: Response) => {
-  res.status(501).json({ error: 'Not Implemented' });
+casesRouter.get('/search', async (req: Request, res: Response) => {
+  const q = (req.query.q as string) || '';
+  const filterParams = (req.query.filter as string[]) || [];
+
+  const filters: string[] = [];
+
+  // Scoping logic for agents
+  if (req.user!.role === 'AGENT') {
+    filters.push(`assignedToId = '${req.user!.id}'`);
+  } else if (req.user!.role === 'SENIOR_AGENT') {
+    // Basic implementation: assuming they can only search their own assignment for now 
+    // unless teamId is provided, but we don't have it on req.user
+    filters.push(`assignedToId = '${req.user!.id}'`);
+  }
+
+  // Combine custom filters from the request if any exist
+  if (Array.isArray(filterParams)) {
+    filters.push(...filterParams);
+  } else if (typeof filterParams === 'string') {
+    filters.push(filterParams);
+  }
+
+  const searchOpts: any = {
+    limit: parseInt((req.query.limit as string) || '50', 10),
+    offset: parseInt((req.query.offset as string) || '0', 10),
+  };
+
+  if (filters.length > 0) {
+    searchOpts.filter = filters.join(' AND ');
+  }
+
+  try {
+    const results = await meiliClient.index('cases').search(q, searchOpts);
+    res.json(results);
+  } catch (error: any) {
+    res.status(500).json({ error: 'Search Service Error', message: error.message });
+  }
 });
 
 casesRouter.get('/:id', async (req: Request, res: Response) => {

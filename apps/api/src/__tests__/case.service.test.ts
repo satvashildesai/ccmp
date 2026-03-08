@@ -17,8 +17,10 @@ vi.mock('@ccmp/database', () => {
       case: { findUnique: vi.fn(), findMany: vi.fn() },
       user: { findUnique: vi.fn() }
     },
-    CaseChannel: { PHONE: 'PHONE', EMAIL: 'EMAIL' },
-    CasePriority: { LOW: 'LOW', MEDIUM: 'MEDIUM' }
+    CaseChannel: { PHONE: 'PHONE', EMAIL: 'EMAIL', CHAT: 'CHAT' },
+    CasePriority: { LOW: 'LOW', MEDIUM: 'MEDIUM', HIGH: 'HIGH', URGENT: 'URGENT' },
+    CaseStatus: { NEW: 'NEW', ASSIGNED: 'ASSIGNED', IN_PROGRESS: 'IN_PROGRESS', RESOLVED: 'RESOLVED', CLOSED: 'CLOSED' },
+    indexCase: vi.fn().mockResolvedValue(undefined)
   };
 });
 
