@@ -1,4 +1,4 @@
-import { PrismaClient } from '../generated/client';
+import { PrismaClient } from '../generated/client/index.js';
 
 const globalForPrisma = globalThis as unknown as {
   prismaWrite: PrismaClient | undefined;
@@ -41,4 +41,4 @@ if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prismaRead = prismaRead;
 }
 
-export * from '../generated/client';
+export * from '../generated/client/index.js';

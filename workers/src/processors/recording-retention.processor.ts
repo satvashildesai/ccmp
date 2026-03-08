@@ -19,7 +19,6 @@ import CircuitBreaker from 'opossum';
 import { unlink } from 'fs/promises';
 import { createReadStream, statSync } from 'fs';
 import { prismaWrite } from '@ccmp/database';
-import { logger } from '../lib/logger.js';
 
 const BUCKET = process.env.MINIO_RECORDINGS_BUCKET || 'ccmp-recordings';
 const BATCH_SIZE = 100;
@@ -41,8 +40,8 @@ const minioBreaker = new CircuitBreaker(
   { errorThresholdPercentage: 50, resetTimeout: 30_000, timeout: 10_000, volumeThreshold: 5 },
 );
 
-minioBreaker.on('open', () => logger.warn('MinIO circuit breaker OPEN'));
-minioBreaker.on('close', () => logger.info('MinIO circuit breaker CLOSED'));
+minioBreaker.on('open', () => console.warn('MinIO circuit breaker OPEN'));
+minioBreaker.on('close', () => console.info('MinIO circuit breaker CLOSED'));
 
 async function fireMinIO<T>(fn: () => Promise<T>): Promise<T> {
   return minioBreaker.fire(fn) as Promise<T>;
@@ -56,7 +55,7 @@ async function ingestRecording(callUuid: string, caseId: string, localPath: stri
   try {
     fileSizeBytes = statSync(localPath).size;
   } catch {
-    logger.error({ localPath }, 'Recording file not found — skipping ingest');
+    console.error({ localPath }, 'Recording file not found — skipping ingest');
     return;
   }
 
@@ -86,17 +85,17 @@ async function ingestRecording(callUuid: string, caseId: string, localPath: stri
   try {
     await unlink(localPath);
   } catch (err: any) {
-    logger.warn({ err, localPath }, 'Failed to delete local recording temp file');
+    console.warn({ err, localPath }, 'Failed to delete local recording temp file');
   }
 
-  logger.info({ callUuid, caseId, storageKey }, 'Recording ingested');
+  console.info({ callUuid, caseId, storageKey }, 'Recording ingested');
 }
 
 // ── Delete: remove from MinIO + DB (AuditLog rows are kept permanently) ───
 async function deleteRecording(recordingId: string, storageKey: string) {
   await fireMinIO(() => s3.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: storageKey })));
   await prismaWrite.recording.delete({ where: { id: recordingId } });
-  logger.info({ recordingId, storageKey }, 'Recording deleted (retention)');
+  console.info({ recordingId, storageKey }, 'Recording deleted (retention)');
 }
 
 // ── Recording Ingest Worker ────────────────────────────────────────────────
@@ -111,13 +110,13 @@ export const recordingIngestWorker = new Worker(
 );
 
 recordingIngestWorker.on('failed', (job: Job | undefined, err: Error) =>
-  logger.error({ jobId: job?.id, err: err.message }, 'Recording ingest job failed'),
+  console.error({ jobId: job?.id, err: err.message }, 'Recording ingest job failed'),
 );
 
 // ── Retention Cleanup ──────────────────────────────────────────────────────
 export async function runRecordingRetention(): Promise<void> {
   const cutoff = new Date(Date.now() - RETENTION_DAYS * 86_400_000);
-  logger.info({ cutoff }, 'Starting recording retention cleanup');
+  console.info({ cutoff }, 'Starting recording retention cleanup');
   let totalDeleted = 0;
   let page = 0;
 
@@ -135,14 +134,14 @@ export async function runRecordingRetention(): Promise<void> {
     });
 
     if (batch.length === 0) break;
-    logger.info({ batchSize: batch.length, page }, 'Processing retention batch');
+    console.info({ batchSize: batch.length, page }, 'Processing retention batch');
 
     for (const rec of batch) {
       try {
         await deleteRecording(rec.id, rec.storageKey);
         totalDeleted++;
       } catch (err: any) {
-        logger.error({ err, recordingId: rec.id }, 'Batch delete failed — continuing');
+        console.error({ err, recordingId: rec.id }, 'Batch delete failed — continuing');
       }
     }
 
@@ -150,5 +149,5 @@ export async function runRecordingRetention(): Promise<void> {
     page++;
   }
 
-  logger.info({ totalDeleted }, 'Recording retention cleanup complete');
+  console.info({ totalDeleted }, 'Recording retention cleanup complete');
 }

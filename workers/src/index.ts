@@ -3,6 +3,10 @@ import { slaWorker } from './processors/sla.processor.js';
 import {
   recordingIngestWorker,
 } from './processors/recording-retention.processor.js';
+import { caseAgingWorker } from './processors/case-aging.processor.js';
+import { Queue } from 'bullmq';
+
+const connection = { url: process.env.REDIS_URL || 'redis://localhost:6379' };
 
 async function bootstrap() {
   console.log('🚀 Background Workers Starting...');
@@ -29,7 +33,17 @@ async function bootstrap() {
     jobId: 'recording_retention_cron',
   });
 
-  console.log('📅 Maintenance & Retention Crons Added');
+  // 4h Case Aging cron
+  const caseAgingQueue = new Queue('case-aging', { connection });
+  await caseAgingQueue.add('case_aging_sweep', {}, {
+    repeat: { pattern: '0 */4 * * *' },
+    jobId: 'case_aging_cron',
+  });
+
+  caseAgingWorker.on('ready', () => console.log('✅ Case Aging Worker Active'));
+  caseAgingWorker.on('error', (err: Error) => console.error('❌ Case Aging Worker Error:', err));
+
+  console.log('📅 Maintenance, Retention & Aging Crons Added');
 }
 
 bootstrap().catch(console.error);
@@ -38,5 +52,6 @@ process.on('SIGTERM', async () => {
   console.log('🛑 Shutting down workers gracefully...');
   await slaWorker.close();
   await recordingIngestWorker.close();
+  await caseAgingWorker.close();
   process.exit(0);
 });
