@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@auth/core": "^0.32.0",
+    "@ccmp/shared": "workspace:*",
     "@heroicons/react": "^2.2.0",
     "@tanstack/react-query": "^5.90.21",
     "@tremor/react": "^3.18.7",

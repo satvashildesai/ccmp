@@ -8,6 +8,7 @@ import { authenticate } from './middleware/auth.js';
 import { casesRouter } from './modules/cases/cases.router.js';
 import { recordingsRouter } from './modules/recordings/recordings.router.js';
 import { supervisorRouter } from './modules/supervisor/supervisor.router.js';
+import { qaRouter } from './modules/qa/qa.router.js';
 
 export function buildApp(): Application {
   const app = express();
@@ -29,6 +30,7 @@ export function buildApp(): Application {
   app.use('/api/v1/cases', casesRouter);
   app.use('/api/v1/recordings', recordingsRouter);
   app.use('/api/v1/supervisor', supervisorRouter);
+  app.use('/api/v1/qa', qaRouter);
 
   // ── 404 handler ─────────────────────────────────────────────────────────
   app.use((_req: Request, res: Response) => {
