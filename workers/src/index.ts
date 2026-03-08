@@ -5,6 +5,7 @@ import {
 } from './processors/recording-retention.processor.js';
 import { caseAgingWorker } from './processors/case-aging.processor.js';
 import { csatWorker } from './processors/csat.processor.js';
+import { cronWorker } from './processors/cron.processor.js';
 import { Queue, QueueEvents } from 'bullmq';
 
 const connection = { url: process.env.REDIS_URL || 'redis://localhost:6379' };
@@ -77,6 +78,10 @@ async function bootstrap() {
   caseAgingWorker.on('ready', () => console.log('✅ Case Aging Worker Active'));
   caseAgingWorker.on('error', (err: Error) => console.error('❌ Case Aging Worker Error:', err));
 
+  // Cron worker
+  cronWorker.on('ready', () => console.log('✅ Cron Worker Active'));
+  cronWorker.on('error', (err: Error) => console.error('❌ Cron Worker Error:', err));
+
   console.log('📅 Maintenance, Retention & Aging Crons Added');
 }
 
@@ -88,5 +93,6 @@ process.on('SIGTERM', async () => {
   await recordingIngestWorker.close();
   await caseAgingWorker.close();
   await csatWorker.close();
+  await cronWorker.close();
   process.exit(0);
 });

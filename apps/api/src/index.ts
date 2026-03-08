@@ -10,6 +10,7 @@ import { logger } from './lib/logger.js';
 import { EslAdapter } from './modules/telephony/esl.adapter.js';
 import { telephonyRouter, setActiveEslAdapter } from './modules/telephony/telephony.router.js';
 import { registerChatGateway } from './modules/chat/chat.gateway.js';
+import { setupCronJobs } from './cron/index.js';
 import jwt from 'jsonwebtoken';
 
 const PORT = parseInt(process.env.API_PORT || '4000', 10);
@@ -81,6 +82,9 @@ async function main() {
 
   // Initialize bridge after HTTP server starts
   startRealtimeBridge(io).catch((err: any) => logger.error({ err }, 'Bridge failed to start'));
+
+  // setup repeatable cron jobs
+  setupCronJobs().catch((err: any) => logger.error({ err }, 'Cron setup failed'));
 
   // ── Start server ──────────────────────────────────────────────────────
   httpServer.listen(PORT, () => {

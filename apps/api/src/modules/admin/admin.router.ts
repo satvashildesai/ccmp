@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { requireRole } from '../../middleware/auth.js';
 import { validateBody } from '../../middleware/validate.js';
 import { adminService } from './admin.service.js';
+import { processDailySummary } from '../../cron/daily-summary.js';
 import {
   CreateUserSchema,
   UpdateUserSchema,
@@ -94,4 +95,11 @@ adminRouter.delete('/users/:id', ADMIN_ONLY, async (req: Request, res: Response)
 adminRouter.get('/health', ADMIN_ONLY, async (req: Request, res: Response) => {
   const health = await adminService.getSystemHealth();
   res.json(health);
+});
+
+// ── Cron Triggers ─────────────────────────────────────────────────────────────
+
+adminRouter.post('/cron/daily-summary', ADMIN_ONLY, async (req: Request, res: Response) => {
+  const result = await processDailySummary();
+  res.json(result);
 });

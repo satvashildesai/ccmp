@@ -2,6 +2,13 @@ import { Worker, Job } from 'bullmq';
 import { prismaWrite, CaseStatus, UserRole } from '@ccmp/database';
 import { dlqQueue } from '@ccmp/shared/src/queues';
 import { createClient } from 'redis';
+import { renderAsync } from '@react-email/render';
+// @ts-ignore - Importing from sibling app
+import { sendEmail } from '../../../apps/api/src/lib/email.js';
+// @ts-ignore
+import { SlaWarning } from '../../../apps/api/src/templates/SlaWarning.js';
+// @ts-ignore
+import { SlaBreach } from '../../../apps/api/src/templates/SlaBreach.js';
 
 const connection = {
   url: process.env.REDIS_URL || 'redis://localhost:6379',
@@ -56,6 +63,22 @@ export const slaWorker = new Worker(
         timestamp: new Date().toISOString()
       }));
 
+      // 3a. Send Email Warning if opted in
+      const agent = await prismaWrite.user.findUnique({
+        where: { id: freshCase.assignedToId || '' },
+        include: { notificationPreference: true }
+      });
+
+      if (agent?.email && agent.notificationPreference?.emailOnSlaWarning !== false) {
+        const html = await renderAsync(SlaWarning({ 
+          caseId: freshCase.id, 
+          agentName: agent.firstName, 
+          slaDueAt: freshCase.slaDueAt?.toLocaleTimeString() || 'soon' 
+        }) as any);
+        
+        await sendEmail(agent.email, `SLA Warning: Case ${freshCase.caseNumber}`, html);
+      }
+
       // Record telemetry via AuditLog (no case mutation required for warning)
       await prismaWrite.auditLog.create({
         data: {
@@ -103,6 +126,23 @@ export const slaWorker = new Worker(
         if (nextRole === UserRole.OPERATIONS_MANAGER) {
           console.warn(`[SLA] Operations Manager strictly notified for breaching ceiling limits on ${caseId}`);
           // Send specific Ops Manager notify ping (Stubbed logic for implementation)
+        }
+
+        // 4a. Send Breach Email to Supervisor
+        const supervisor = await prismaWrite.user.findFirst({
+          where: { role: UserRole.SUPERVISOR, teamId: freshCase.teamId, isActive: true },
+          include: { notificationPreference: true }
+        });
+
+        if (supervisor?.email && supervisor.notificationPreference?.emailOnSlaBreach !== false) {
+          const html = await renderAsync(SlaBreach({
+            caseId: freshCase.id,
+            agentName: freshCase.assignedTo?.firstName || 'Assigned Agent',
+            supervisorName: supervisor.firstName,
+            breachedAt: new Date().toLocaleString()
+          }) as any);
+
+          await sendEmail(supervisor.email, `CRITICAL: SLA Breach - ${freshCase.caseNumber}`, html);
         }
       });
 
