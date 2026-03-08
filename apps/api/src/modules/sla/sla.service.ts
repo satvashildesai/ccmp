@@ -1,5 +1,5 @@
 import { prismaWrite } from '@ccmp/database';
-import { slaQueue } from '@ccmp/shared';
+import { slaQueue } from '@ccmp/shared/src/queues';
 import { logger } from '../../lib/logger.js';
 import { CaseStatus } from '@ccmp/database';
 

@@ -1,7 +1,7 @@
 import modesl from 'modesl';
 import { logger } from '../../lib/logger.js';
 import { createClient } from 'redis';
-import { telephonyQueue } from '@ccmp/shared';
+import { telephonyQueue } from '@ccmp/shared/src/queues';
 import { prismaWrite } from '@ccmp/database';
 import { Queue } from 'bullmq';
 

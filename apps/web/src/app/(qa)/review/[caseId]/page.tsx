@@ -8,6 +8,13 @@ import {
   COMPLIANCE_FLAG_LABELS,
   DEFAULT_QA_RUBRIC,
 } from '@ccmp/shared';
+import dynamic from 'next/dynamic';
+import { PlayerSkeleton } from '../../../../components/PlayerSkeleton';
+
+const RecordingPlayer = dynamic(() => import('../../../../components/RecordingPlayer'), {
+  ssr: false,
+  loading: () => <PlayerSkeleton />,
+});
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface RubricScore {
@@ -155,18 +162,9 @@ export default function QaReviewPage({ params }: { params: { caseId: string } })
         {/* ── Audio Player ─────────────────────────────────────────────── */}
         <section style={styles.section}>
           <h2 style={styles.sectionTitle}>📼 Call Recording</h2>
-          <audio
-            ref={audioRef}
-            controls
-            style={styles.audioPlayer}
-            aria-label="QA call recording"
-          >
-            <source
-              src={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/api/v1/recordings/${caseId}/playback-url`}
-              type="audio/wav"
-            />
-            Your browser does not support the audio element.
-          </audio>
+          <RecordingPlayer
+            src={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/api/v1/recordings/${caseId}/playback-url`}
+          />
         </section>
 
         {/* ── Rubric Score Sliders ──────────────────────────────────────── */}

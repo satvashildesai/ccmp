@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { useInView } from 'react-intersection-observer';
 import { socket } from '../lib/socket';
 
 interface Case {
@@ -52,6 +53,14 @@ export function CaseGrid({ token }: { token: string }) {
     getNextPageParam: (lastPage) => lastPage.pagination.nextCursor,
     initialPageParam: undefined,
   });
+
+  const { ref, inView } = useInView();
+
+  useEffect(() => {
+    if (inView && hasNextPage) {
+      fetchNextPage();
+    }
+  }, [inView, hasNextPage, fetchNextPage]);
 
   // Attach socket subscriptions for realtime optimistic patches
   useEffect(() => {
@@ -163,21 +172,23 @@ export function CaseGrid({ token }: { token: string }) {
                 </tr>
               );
             })}
+            {isFetchingNextPage &&
+              Array.from({ length: 3 }).map((_, i) => (
+                <tr key={`skeleton-${i}`} className="bg-white border-b animate-pulse">
+                  <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-24"></div></td>
+                  <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-full"></div></td>
+                  <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-16"></div></td>
+                  <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-16"></div></td>
+                  <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-20"></div></td>
+                  <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-24"></div></td>
+                </tr>
+              ))}
           </tbody>
         </table>
+        {/* Intersection Observer Trigger */}
+        <div ref={ref} className="h-4" />
       </div>
       
-      <div className="mt-4 flex justify-center">
-        {hasNextPage && (
-          <button
-            onClick={() => fetchNextPage()}
-            disabled={isFetchingNextPage}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-gray-400"
-          >
-            {isFetchingNextPage ? 'Loading more...' : 'Load More Cases'}
-          </button>
-        )}
-      </div>
     </div>
   );
 }

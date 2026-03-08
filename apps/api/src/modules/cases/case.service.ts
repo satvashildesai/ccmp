@@ -1,5 +1,5 @@
 import { prismaWrite, prismaRead, Case, CaseStatus, Prisma, indexCase } from '@ccmp/database';
-import { csatQueue } from '@ccmp/shared';
+import { csatQueue } from '@ccmp/shared/src/queues';
 import { logger } from '../../lib/logger.js';
 import { CreateCaseDto, ListCasesQuery } from './case.dto';
 import { BadRequestError, NotFoundError, ConflictError, ForbiddenError } from '../../lib/errors';

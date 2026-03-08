@@ -5,20 +5,17 @@ import { useSession } from 'next-auth/react';
 import { notFound } from 'next/navigation';
 import { Card, Title, Grid, Col, Text, Flex, Metric } from '@tremor/react';
 import {
-  LineChart,
-  Line,
-  BarChart,
-  Bar,
-  PieChart,
-  Pie,
-  Cell,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
   ResponsiveContainer,
 } from 'recharts';
+import dynamic from 'next/dynamic';
+
+const CsatLineChart = dynamic(() => import('../../../components/RechartsCharts').then(m => m.CsatLineChart), { ssr: false });
+const ChannelPieChart = dynamic(() => import('../../../components/RechartsCharts').then(m => m.ChannelPieChart), { ssr: false });
+const PriorityBarChart = dynamic(() => import('../../../components/RechartsCharts').then(m => m.PriorityBarChart), { ssr: false });
+const ResolutionBarChart = dynamic(() => import('../../../components/RechartsCharts').then(m => m.ResolutionBarChart), { ssr: false });
+const AgentPerformanceChart = dynamic(() => import('../../../components/RechartsCharts').then(m => m.AgentPerformanceChart), { ssr: false });
+const SlaBreachLineChart = dynamic(() => import('../../../components/RechartsCharts').then(m => m.SlaBreachLineChart), { ssr: false });
+
 
 type ReportData = {
   agentPerformance: any[];
@@ -133,18 +130,7 @@ export default function ReportsDashboard() {
         <Col numColSpan={1} numColSpanLg={2}>
           <Card className="bg-slate-900 border-slate-800 h-96">
             <Title className="text-white mb-4">CSAT Scores Over Time</Title>
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data.csatScores} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                <XAxis dataKey="date" stroke="#94a3b8" />
-                <YAxis stroke="#94a3b8" domain={[0, 5]} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#1e293b', border: 'none', color: '#fff' }}
-                />
-                <Legend />
-                <Line type="monotone" dataKey="averageScore" stroke="#3b82f6" strokeWidth={3} activeDot={{ r: 8 }} />
-              </LineChart>
-            </ResponsiveContainer>
+            <CsatLineChart data={data.csatScores} />
           </Card>
         </Col>
 
@@ -157,54 +143,19 @@ export default function ReportsDashboard() {
         {/* Channel Volume */}
         <Card className="bg-slate-900 border-slate-800 h-80">
           <Title className="text-white mb-4">Volume by Channel</Title>
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={data.volumeByChannel}
-                cx="50%"
-                cy="50%"
-                innerRadius={60}
-                outerRadius={80}
-                paddingAngle={5}
-                dataKey="volume"
-                nameKey="channel"
-              >
-                {data.volumeByChannel.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: 'none' }} />
-              <Legend />
-            </PieChart>
-          </ResponsiveContainer>
+          <ChannelPieChart data={data.volumeByChannel} />
         </Card>
 
         {/* Priority Volume */}
         <Card className="bg-slate-900 border-slate-800 h-80">
           <Title className="text-white mb-4">Volume by Priority</Title>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data.volumeByPriority}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
-              <XAxis dataKey="priority" stroke="#94a3b8" />
-              <YAxis stroke="#94a3b8" />
-              <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: 'none' }} cursor={{ fill: '#334155' }} />
-              <Bar dataKey="volume" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <PriorityBarChart data={data.volumeByPriority} />
         </Card>
 
         {/* Resolution Time Buckets */}
         <Card className="bg-slate-900 border-slate-800 h-80">
           <Title className="text-white mb-4">Resolution Distribution</Title>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data.resolutionTime} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" horizontal={false} />
-              <XAxis type="number" stroke="#94a3b8" />
-              <YAxis dataKey="bucket" type="category" stroke="#94a3b8" width={80} />
-              <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: 'none' }} cursor={{ fill: '#334155' }} />
-              <Bar dataKey="volume" fill="#10b981" radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <ResolutionBarChart data={data.resolutionTime} />
         </Card>
 
         <Col numColSpan={1} numColSpanLg={3}>
@@ -212,32 +163,13 @@ export default function ReportsDashboard() {
             {/* Agent Performance */}
             <Card className="bg-slate-900 border-slate-800 h-96">
               <Title className="text-white mb-4">Agent Performance</Title>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.agentPerformance}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                  <XAxis dataKey="agentName" stroke="#94a3b8" />
-                  <YAxis stroke="#94a3b8" />
-                  <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: 'none' }} cursor={{ fill: '#334155' }} />
-                  <Legend />
-                  <Bar dataKey="resolvedCases" stackId="a" fill="#3b82f6" name="Resolved" />
-                  <Bar dataKey="breachedCases" stackId="a" fill="#ef4444" name="Breached" />
-                </BarChart>
-              </ResponsiveContainer>
+              <AgentPerformanceChart data={data.agentPerformance} />
             </Card>
 
             {/* SLA Breach Rate */}
             <Card className="bg-slate-900 border-slate-800 h-96">
               <Title className="text-white mb-4">SLA Breach Rate (%)</Title>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={data.slaBreachRate}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                  <XAxis dataKey="date" stroke="#94a3b8" />
-                  <YAxis stroke="#94a3b8" domain={[0, 100]} />
-                  <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: 'none' }} />
-                  <Legend />
-                  <Line type="monotone" dataKey="breachRatePct" stroke="#ef4444" strokeWidth={3} name="Breach %" />
-                </LineChart>
-              </ResponsiveContainer>
+              <SlaBreachLineChart data={data.slaBreachRate} />
             </Card>
           </Grid>
         </Col>

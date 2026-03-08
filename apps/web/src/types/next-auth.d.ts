@@ -1,15 +1,17 @@
-import 'next-auth';
+import { DefaultSession, DefaultUser } from 'next-auth';
 import 'next-auth/jwt';
 
 declare module 'next-auth' {
-  interface Session {
+  interface Session extends DefaultSession {
     accessToken: string;
     user: {
       id: string;
       role: string;
-      email: string;
-      name?: string;
-    };
+    } & DefaultSession['user'];
+  }
+
+  interface User extends DefaultUser {
+    role: string;
   }
 }
 

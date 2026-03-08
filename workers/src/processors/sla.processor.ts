@@ -1,6 +1,6 @@
 import { Worker, Job } from 'bullmq';
 import { prismaWrite, CaseStatus, UserRole } from '@ccmp/database';
-import { dlqQueue } from '@ccmp/shared';
+import { dlqQueue } from '@ccmp/shared/src/queues';
 import { createClient } from 'redis';
 
 const connection = {
