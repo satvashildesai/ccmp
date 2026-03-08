@@ -1,0 +1,60 @@
+import 'express-async-errors'; // MUST BE FIRST IMPORT
+import express, { Application, Request, Response, NextFunction } from 'express';
+import pinoHttp from 'pino-http';
+import { logger } from './lib/logger';
+import { AppError } from './lib/errors';
+
+export function buildApp(): Application {
+  const app = express();
+
+  // ── Middleware ──────────────────────────────────────────────────────────
+  app.use(pinoHttp({ logger }));
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true }));
+
+  // ── Health ──────────────────────────────────────────────────────────────
+  app.get('/health', (_req: Request, res: Response) => {
+    res.json({ status: 'ok', ts: new Date().toISOString(), version: process.env.npm_package_version });
+  });
+
+  // ── Routes (registered in index.ts after buildApp) ──────────────────────
+  // app.use('/api/v1/cases', casesRouter);  ← added in Week 4
+
+  // ── 404 handler ─────────────────────────────────────────────────────────
+  app.use((_req: Request, res: Response) => {
+    res.status(404).json({ error: 'Not Found' });
+  });
+
+  // ── Global error handler ─────────────────────────────────────────────────
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+    logger.error({ err }, 'Unhandled error');
+
+    // Handle circuit breaker open state (added Week 22)
+    if (err.constructor?.name === 'OpenCircuitError') {
+      res.status(503).json({ error: 'Service temporarily unavailable — circuit open' });
+      return;
+    }
+
+    if (err instanceof AppError) {
+      res.status(err.statusCode).json({ error: err.message });
+      return;
+    }
+
+    // Prisma errors
+    if ((err as any).code === 'P2025') {
+      res.status(404).json({ error: 'Record not found' });
+      return;
+    }
+    if ((err as any).code === 'P2002') {
+      res.status(409).json({ error: 'Resource already exists' });
+      return;
+    }
+
+    res.status(500).json({
+      error: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : err.message,
+    });
+  });
+
+  return app;
+}

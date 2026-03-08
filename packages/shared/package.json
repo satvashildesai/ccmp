@@ -1,0 +1,9 @@
+{
+  "name": "@ccmp/shared",
+  "version": "1.0.0",
+  "main": "src/index.ts",
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}
