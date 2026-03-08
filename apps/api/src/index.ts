@@ -4,6 +4,7 @@ import { createClient } from 'redis';
 import { setupIndexes } from '@ccmp/database';
 import { Server as SocketIOServer } from 'socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
+import { redisPubSub } from './lib/redis.js';
 import { buildApp } from './app.js';
 import { logger } from './lib/logger.js';
 import { EslAdapter } from './modules/telephony/esl.adapter.js';
@@ -26,9 +27,7 @@ async function main() {
   const httpServer = http.createServer(app);
 
   // ── Redis clients for Socket.IO adapter ──────────────────────────────
-  const pubClient = createClient({ url: process.env.REDIS_URL });
-  const subClient = pubClient.duplicate();
-  await Promise.all([pubClient.connect(), subClient.connect()]);
+  const subClient = redisPubSub.duplicate();
 
   // ── Socket.IO ─────────────────────────────────────────────────────────
   const io = new SocketIOServer(httpServer, {
@@ -36,7 +35,7 @@ async function main() {
       origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'],
       methods: ['GET', 'POST'],
     },
-    adapter: createAdapter(pubClient, subClient),
+    adapter: createAdapter(redisPubSub, subClient),
   });
 
   // Socket.IO auth middleware 
@@ -94,7 +93,7 @@ async function main() {
     logger.info({ signal }, 'Shutdown signal received');
     httpServer.close(async () => {
       logger.info('HTTP server closed');
-      await pubClient.quit();
+      await redisPubSub.quit();
       await subClient.quit();
       process.exit(0);
     });

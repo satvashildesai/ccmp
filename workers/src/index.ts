@@ -5,7 +5,7 @@ import {
 } from './processors/recording-retention.processor.js';
 import { caseAgingWorker } from './processors/case-aging.processor.js';
 import { csatWorker } from './processors/csat.processor.js';
-import { Queue } from 'bullmq';
+import { Queue, QueueEvents } from 'bullmq';
 
 const connection = { url: process.env.REDIS_URL || 'redis://localhost:6379' };
 
@@ -15,6 +15,35 @@ async function bootstrap() {
   // SLA worker
   slaWorker.on('ready', () => console.log('✅ SLA Worker Active'));
   slaWorker.on('error', (err: Error) => console.error('❌ SLA Worker Error:', err));
+
+  // SLA Burst Handling & Monitoring
+  const slaQueueEvents = new QueueEvents('sla', { connection });
+  slaQueueEvents.on('active', ({ jobId }) => {
+    // Only log sporadically or specifically for burst analysis
+  });
+  
+  const slaQueue = new Queue('sla', { connection });
+  setInterval(async () => {
+    try {
+      const counts = await slaQueue.getJobCounts('waiting', 'active');
+      const depth = counts.waiting + counts.active;
+      
+      const currentConcurrency = (slaWorker as any).concurrency || 1;
+      
+      if (depth > 1000 && currentConcurrency !== 50) {
+        console.warn(`⚠️ [BURST] SLA Queue Depth (${depth}) exceeded 1000. Scaling concurrency to 50.`);
+        slaWorker.concurrency = 50;
+      } else if (depth <= 1000 && currentConcurrency !== 10) {
+        // Fall back to a default concurrency (e.g., 10)
+        slaWorker.concurrency = 10;
+        if (currentConcurrency === 50) {
+           console.log(`📉 [NORMALIZE] SLA Queue Depth (${depth}) back to normal. Scaling concurrency down to 10.`);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to probe SLA queue depth', err);
+    }
+  }, 5000);
 
   // CSAT worker
   csatWorker.on('ready', () => console.log('✅ CSAT Worker Active'));
