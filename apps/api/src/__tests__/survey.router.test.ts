@@ -11,7 +11,10 @@ vi.mock('@ccmp/database', () => ({
     case: { findUnique: vi.fn() },
   },
   prismaWrite: {
-    csatResponse: { create: vi.fn() },
+    csatResponse: { 
+      create: vi.fn(),
+      update: vi.fn(),
+    },
   },
 }));
 
@@ -51,8 +54,8 @@ describe('Survey Router (CSAT)', () => {
       expect(res.body.error).toContain('expire');
     });
 
-    it('should return alreadySubmitted=true if record exists', async () => {
-      vi.mocked(prismaRead.csatResponse.findUnique).mockResolvedValue({ id: 'resp-1' } as any);
+    it('should return alreadySubmitted=true if record exists and is submitted', async () => {
+      vi.mocked(prismaRead.csatResponse.findUnique).mockResolvedValue({ id: 'resp-1', submittedAt: new Date() } as any);
 
       const res = await request(app).get(`/survey/${validToken}`);
       expect(res.status).toBe(200);
@@ -77,8 +80,8 @@ describe('Survey Router (CSAT)', () => {
       expect(res.body.error).toContain('Validation');
     });
 
-    it('should return alreadySubmitted=true for idempotency if existing', async () => {
-      vi.mocked(prismaRead.csatResponse.findUnique).mockResolvedValue({ id: 'resp-1' } as any);
+    it('should return alreadySubmitted=true for idempotency if already submitted', async () => {
+      vi.mocked(prismaRead.csatResponse.findUnique).mockResolvedValue({ id: 'resp-1', submittedAt: new Date() } as any);
 
       const res = await request(app).post('/survey/respond').send({ token: validToken, score: 5 });
       expect(res.status).toBe(200);
@@ -86,10 +89,9 @@ describe('Survey Router (CSAT)', () => {
       expect(res.body.alreadySubmitted).toBe(true);
     });
 
-    it('should create csatResponse securely if case exists', async () => {
-      vi.mocked(prismaRead.csatResponse.findUnique).mockResolvedValue(null);
-      vi.mocked(prismaRead.case.findUnique).mockResolvedValue({ id: 'case-1' } as any);
-      vi.mocked(prismaWrite.csatResponse.create).mockResolvedValue({ id: 'new-resp' } as any);
+    it('should update csatResponse securely if record exists', async () => {
+      vi.mocked(prismaRead.csatResponse.findUnique).mockResolvedValue({ id: 'resp-1', submittedAt: null } as any);
+      vi.mocked(prismaWrite.csatResponse.update).mockResolvedValue({ id: 'updated-resp' } as any);
 
       const res = await request(app).post('/survey/respond').send({
         token: validToken,
@@ -99,20 +101,20 @@ describe('Survey Router (CSAT)', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
-      expect(prismaWrite.csatResponse.create).toHaveBeenCalledWith(
+      expect(prismaWrite.csatResponse.update).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { token: validToken },
           data: expect.objectContaining({ score: 4, feedback: 'Good service' }),
         })
       );
     });
 
-    it('should throw NotFound if underlying case relates to broken token', async () => {
+    it('should throw NotFound if record does not exist', async () => {
       vi.mocked(prismaRead.csatResponse.findUnique).mockResolvedValue(null);
-      vi.mocked(prismaRead.case.findUnique).mockResolvedValue(null);
 
       const res = await request(app).post('/survey/respond').send({ token: validToken, score: 5 });
       expect(res.status).toBe(404);
-      expect(res.body.error).toContain('Associated case not found');
+      expect(res.body.error).toContain('Survey record not found');
     });
   });
 });

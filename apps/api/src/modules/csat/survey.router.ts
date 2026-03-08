@@ -51,7 +51,7 @@ surveyRouter.get('/:token', async (req, res) => {
     where: { token },
   });
 
-  if (existing) {
+  if (existing?.submittedAt) {
     res.json({ valid: true, caseId: payload.caseId, alreadySubmitted: true });
     return;
   }
@@ -73,34 +73,27 @@ surveyRouter.post('/respond', async (req, res) => {
   // 1. Verify token structure
   const payload = verifySurveyToken(token);
 
-  // 2. Check idempotency. If exists, immediately return success state
+  // 2. Check idempotency and ensure record exists
   const existing = await prismaRead.csatResponse.findUnique({
     where: { token },
   });
 
-  if (existing) {
+  if (!existing) {
+    throw new NotFoundError('Survey record not found or expired');
+  }
+
+  if (existing.submittedAt) {
     res.json({ success: true, alreadySubmitted: true });
     return;
   }
 
-  // 3. Ensure the case actually exists
-  const caseRecord = await prismaRead.case.findUnique({
-    where: { id: payload.caseId },
-  });
-
-  if (!caseRecord) {
-    throw new NotFoundError('Associated case not found');
-  }
-
-  // 4. Save response securely
-  await prismaWrite.csatResponse.create({
+  // 4. Save response securely by updating the existing record
+  await prismaWrite.csatResponse.update({
+    where: { token },
     data: {
-      caseId: payload.caseId,
-      token,
       score,
       feedback,
       submittedAt: new Date(),
-      expiresAt: new Date(payload.exp * 1000), // JWT exp is in seconds
     },
   });
 

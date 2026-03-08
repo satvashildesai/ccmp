@@ -1,4 +1,6 @@
 import { prismaWrite, prismaRead, Case, CaseStatus, Prisma, indexCase } from '@ccmp/database';
+import { csatQueue } from '@ccmp/shared';
+import { logger } from '../../lib/logger.js';
 import { CreateCaseDto, ListCasesQuery } from './case.dto';
 import { BadRequestError, NotFoundError, ConflictError, ForbiddenError } from '../../lib/errors';
 import { AuthUser } from '../../middleware/auth';
@@ -174,6 +176,15 @@ export class CaseService {
     // Update Meilisearch asynchronously
     if (updatedCase) {
       indexCase(updatedCase).catch(console.error);
+
+      // trigger CSAT survey if CLOSED
+      if (newStatus === 'CLOSED' && updatedCase.customerEmail) {
+        csatQueue.add(
+          'send-csat',
+          { caseId, customerEmail: updatedCase.customerEmail },
+          { delay: 900_000 } // 15 minutes
+        ).catch((err) => logger.error({ err, caseId }, 'Failed to queue CSAT job'));
+      }
     }
     
     return updatedCase!;

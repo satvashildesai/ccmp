@@ -4,6 +4,7 @@ import {
   recordingIngestWorker,
 } from './processors/recording-retention.processor.js';
 import { caseAgingWorker } from './processors/case-aging.processor.js';
+import { csatWorker } from './processors/csat.processor.js';
 import { Queue } from 'bullmq';
 
 const connection = { url: process.env.REDIS_URL || 'redis://localhost:6379' };
@@ -14,6 +15,10 @@ async function bootstrap() {
   // SLA worker
   slaWorker.on('ready', () => console.log('✅ SLA Worker Active'));
   slaWorker.on('error', (err: Error) => console.error('❌ SLA Worker Error:', err));
+
+  // CSAT worker
+  csatWorker.on('ready', () => console.log('✅ CSAT Worker Active'));
+  csatWorker.on('error', (err: Error) => console.error('❌ CSAT Worker Error:', err));
 
   // Recording ingest worker
   recordingIngestWorker.on('ready', () => console.log('✅ Recording Ingest Worker Active'));
@@ -53,5 +58,6 @@ process.on('SIGTERM', async () => {
   await slaWorker.close();
   await recordingIngestWorker.close();
   await caseAgingWorker.close();
+  await csatWorker.close();
   process.exit(0);
 });
