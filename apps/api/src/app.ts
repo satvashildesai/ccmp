@@ -3,6 +3,7 @@ import express, { Application, Request, Response, NextFunction } from 'express';
 import pinoHttp from 'pino-http';
 import { logger } from './lib/logger';
 import { AppError } from './lib/errors';
+import { authenticate } from './middleware/auth';
 
 export function buildApp(): Application {
   const app = express();
@@ -16,6 +17,9 @@ export function buildApp(): Application {
   app.get('/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok', ts: new Date().toISOString(), version: process.env.npm_package_version });
   });
+
+  // ── Auth Middleware ───────────────────────────────────────────────────────
+  app.use('/api/v1', authenticate);
 
   // ── Routes (registered in index.ts after buildApp) ──────────────────────
   // app.use('/api/v1/cases', casesRouter);  ← added in Week 4
