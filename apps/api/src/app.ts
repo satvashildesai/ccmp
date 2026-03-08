@@ -21,10 +21,14 @@ import { adminRouter } from './modules/admin/admin.router.js';
 import { adminAuditMiddleware } from './middleware/adminAudit.js';
 import { preferencesRouter } from './modules/notifications/preferences.router.js';
 import { auditSelf } from './middleware/auditSelf.js';
+import { setupDocs } from './docs/swagger.js';
 
 export function buildApp(): { app: Application; httpServer: http.Server } {
   const app = express();
   const httpServer = http.createServer(app);
+
+  // ── Documentation ──────────────────────────────────────────────────────
+  setupDocs(app);
 
   // ── Middleware ──────────────────────────────────────────────────────────
   applySecurityMiddleware(app);
