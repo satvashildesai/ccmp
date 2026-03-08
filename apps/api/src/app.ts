@@ -3,8 +3,9 @@ import express, { Application, Request, Response, NextFunction } from 'express';
 import pinoHttp from 'pino-http';
 import { logger } from './lib/logger.js';
 import { AppError } from './lib/errors.js';
-import { authenticate } from './middleware/auth.js';
+import { authenticate, requireRole } from './middleware/auth.js';
 import { metricsMiddleware, register, httpRequestErrorsTotal } from './middleware/metrics.js';
+import { prismaRead } from '@ccmp/database';
 
 import { casesRouter } from './modules/cases/cases.router.js';
 import { recordingsRouter } from './modules/recordings/recordings.router.js';
@@ -54,6 +55,26 @@ export function buildApp(): Application {
   app.use('/api/v1/audit', auditRouter);
   app.use('/api/v1/kb', kbRouter);
   app.use('/api/v1/reports', reportsRouter);
+
+  // ── Admin Routes ──────────────────────────────────────────────────────────
+  app.get('/api/v1/admin/replica-lag', requireRole(['ADMIN']), async (_req: Request, res: Response) => {
+    try {
+      const result = await prismaRead.$queryRaw<any[]>`
+        SELECT EXTRACT(EPOCH FROM (now() - pg_last_xact_replay_timestamp())) AS lag_seconds
+      `;
+      const lagSeconds = result[0]?.lag_seconds || 0;
+      
+      // Convert to milliseconds and cap float precision
+      const lagMs = Math.round(Number(lagSeconds) * 1000);
+      res.json({ lagMs });
+    } catch (err: any) {
+      // If we are hitting an environment without replication configured (like dev or testing directly),
+      // pg_last_xact_replay_timestamp() can return null or error if not in recovery.
+      // We safely fall back to 0 so the endpoints remain idempotent.
+      logger.error({ err }, 'Failed to query replica lag');
+      res.json({ lagMs: 0 });
+    }
+  });
 
   // ── 404 handler ─────────────────────────────────────────────────────────
   app.use((_req: Request, res: Response) => {
