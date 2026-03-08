@@ -23,7 +23,15 @@ export const logger = pino({
   },
   formatters: {
     log: (obj) => {
-      const str = JSON.stringify(obj);
+      let cache: any[] | null = [];
+      const str = JSON.stringify(obj, (key, value) => {
+        if (typeof value === 'object' && value !== null) {
+          if (cache!.includes(value)) return '[Circular]';
+          cache!.push(value);
+        }
+        return value;
+      });
+      cache = null;
       return JSON.parse(scrubPii(str));
     },
   },

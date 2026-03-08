@@ -20,7 +20,7 @@ export const UpdateStatusSchema = z.object({
 
 export const ListCasesQuerySchema = z.object({
   cursor: z.string().cuid().optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(25),
+  limit: z.coerce.number().int().min(1).default(25).transform(v => Math.min(v, 100)),
   status: z.enum(['NEW','ASSIGNED','IN_PROGRESS','WAITING_ON_CUSTOMER','ESCALATED','PENDING_CLOSURE','RESOLVED','CLOSED']).optional(),
   priority: z.enum(['LOW','MEDIUM','HIGH','CRITICAL']).optional(),
   channel: z.enum(['PHONE','EMAIL','CHAT','SOCIAL','WALK_IN']).optional(),

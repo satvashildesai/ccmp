@@ -1,31 +1,41 @@
-import { ZodSchema } from 'zod';
-import { Request, Response, NextFunction } from 'express';
+import { Request, Response, NextFunction, RequestHandler } from 'express';
+import { AnyZodObject, ZodError } from 'zod';
 
-export function validateBody<T>(schema: ZodSchema<T>) {
-  return (req: Request, res: Response, next: NextFunction): void => {
-    const result = schema.safeParse(req.body);
-    if (!result.success) {
-      const errors = result.error.flatten();
-      res.status(400).json({
-        error: 'Validation failed',
-        fields: errors.fieldErrors,
-        form: errors.formErrors,
-      });
-      return;
+/**
+ * Higher-order middleware function to validate an Express Request using a Zod schema.
+ */
+export const validateBody = (schema: AnyZodObject): RequestHandler => {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      req.body = await schema.parseAsync(req.body);
+      next();
+    } catch (error) {
+      if (error instanceof ZodError) {
+        res.status(400).json({
+          error: 'Validation failed',
+          fields: error.flatten().fieldErrors,
+        });
+        return;
+      }
+      next(error);
     }
-    req.body = result.data;
-    next();
   };
-}
+};
 
-export function validateQuery<T>(schema: ZodSchema<T>) {
-  return (req: Request, res: Response, next: NextFunction): void => {
-    const result = schema.safeParse(req.query);
-    if (!result.success) {
-      res.status(400).json({ error: 'Invalid query parameters', fields: result.error.flatten().fieldErrors });
-      return;
+export const validateQuery = (schema: AnyZodObject): RequestHandler => {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      req.query = await schema.parseAsync(req.query);
+      next();
+    } catch (error) {
+      if (error instanceof ZodError) {
+        res.status(400).json({
+          error: 'Validation failed',
+          fields: error.flatten().fieldErrors,
+        });
+        return;
+      }
+      next(error);
     }
-    (req as any).validatedQuery = result.data;
-    next();
   };
-}
+};

@@ -5,6 +5,8 @@ import { logger } from './lib/logger';
 import { AppError } from './lib/errors';
 import { authenticate } from './middleware/auth';
 
+import { casesRouter } from './modules/cases/cases.router';
+
 export function buildApp(): Application {
   const app = express();
 
@@ -22,7 +24,7 @@ export function buildApp(): Application {
   app.use('/api/v1', authenticate);
 
   // ── Routes (registered in index.ts after buildApp) ──────────────────────
-  // app.use('/api/v1/cases', casesRouter);  ← added in Week 4
+  app.use('/api/v1/cases', casesRouter);
 
   // ── 404 handler ─────────────────────────────────────────────────────────
   app.use((_req: Request, res: Response) => {
