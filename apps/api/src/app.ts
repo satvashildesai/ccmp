@@ -17,6 +17,8 @@ import { auditRouter } from './modules/audit/audit.router.js';
 import { surveyRouter } from './modules/csat/survey.router.js';
 import { kbRouter } from './modules/kb/kb.router.js';
 import { reportsRouter } from './modules/reports/reports.router.js';
+import { adminRouter } from './modules/admin/admin.router.js';
+import { adminAuditMiddleware } from './middleware/adminAudit.js';
 import { auditSelf } from './middleware/auditSelf.js';
 
 export function buildApp(): { app: Application; httpServer: http.Server } {
@@ -30,7 +32,10 @@ export function buildApp(): { app: Application; httpServer: http.Server } {
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true }));
 
-  // ── Health ──────────────────────────────────────────────────────────────
+  // ── Admin ──────────────────────────────────────────────────────────────
+  app.use('/api/v1/admin', adminAuditMiddleware, adminRouter);
+
+  // ── CSAT ──────────────────────────────────────────────────────────────
   app.get('/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok', ts: new Date().toISOString(), version: process.env.npm_package_version });
   });
