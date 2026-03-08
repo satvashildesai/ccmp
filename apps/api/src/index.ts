@@ -29,6 +29,25 @@ async function main() {
   // Export io for use in other modules
   (global as any).__io = io;
 
+  // Real-time Bridge handlers
+  const { startRealtimeBridge } = await import('./realtime/bridge');
+  
+  io.on('connection', (socket) => {
+    // Agent joins their personal room on connect
+    socket.on('agent:join', (agentId: string) => {
+      socket.join(`agent:${agentId}`);
+    });
+    socket.on('case:watch', (caseId: string) => {
+      socket.join(`case:${caseId}`);
+    });
+    socket.on('supervisor:join', () => {
+      socket.join('supervisors');
+    });
+  });
+
+  // Initialize bridge after HTTP server starts
+  startRealtimeBridge(io).catch((err) => logger.error({ err }, 'Bridge failed to start'));
+
   // ── Start server ─────────────────────────────────────────────────────────
   httpServer.listen(PORT, () => {
     logger.info({ port: PORT }, '🚀 CCMP API started');
