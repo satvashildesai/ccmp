@@ -3,9 +3,9 @@ import pino from 'pino';
 // PII scrubbing serialiser
 const PII_PATTERNS = [
   /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g,  // email
-  /\b\d{16}\b/g,         // credit card
-  /\+?[\d\s\-().]{10,}/g, // phone
-  /\b\d{3}-\d{2}-\d{4}\b/g, // SSN
+  /\b\d{16}\b/g,                                          // 16-digit credit card
+  /\+[1-9]\d{1,14}\b/g,                                   // E.164 phone
+  /\b\d{3}-\d{2}-\d{4}\b/g,                               // SSN
 ];
 
 function scrubPii(value: string): string {

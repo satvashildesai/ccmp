@@ -166,6 +166,64 @@ services:
       - freeswitch_recordings:/var/lib/freeswitch/recordings
     restart: unless-stopped
 
+  # ── Prometheus (Metrics Scraping) ────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: ccmp-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./config/prometheus:/etc/prometheus
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - ccmp-network
+
+  # ── Grafana (Dashboards) ─────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: ccmp-grafana
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - loki
+    networks:
+      - ccmp-network
+
+  # ── Loki (Log Aggregation) ───────────────────────────────────────────────
+  loki:
+    image: grafana/loki:2.9.4
+    container_name: ccmp-loki
+    restart: unless-stopped
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    networks:
+      - ccmp-network
+
+  # ── Promtail (Log Collection) ────────────────────────────────────────────
+  promtail:
+    image: grafana/promtail:2.9.4
+    container_name: ccmp-promtail
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - ./config/promtail/promtail-config.yml:/etc/promtail/config.yml
+    command: -config.file=/etc/promtail/config.yml
+    networks:
+      - ccmp-network
+
 # ── Named Volumes ─────────────────────────────────────────────────────────────
 volumes:
   postgres_data:
@@ -173,6 +231,8 @@ volumes:
   minio_data:
   meilisearch_data:
   freeswitch_recordings:
+  prometheus_data:
+  grafana_data:
 
 # ── Networks ──────────────────────────────────────────────────────────────────
 networks:

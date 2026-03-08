@@ -4,6 +4,7 @@ import pinoHttp from 'pino-http';
 import { logger } from './lib/logger.js';
 import { AppError } from './lib/errors.js';
 import { authenticate } from './middleware/auth.js';
+import { metricsMiddleware, register, httpRequestErrorsTotal } from './middleware/metrics.js';
 
 import { casesRouter } from './modules/cases/cases.router.js';
 import { recordingsRouter } from './modules/recordings/recordings.router.js';
@@ -20,6 +21,7 @@ export function buildApp(): Application {
 
   // ── Middleware ──────────────────────────────────────────────────────────
   app.use(pinoHttp({ logger }));
+  app.use(metricsMiddleware);
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true }));
 
@@ -29,6 +31,13 @@ export function buildApp(): Application {
   });
 
   // ── Public Routes ─────────────────────────────────────────────────────────
+  
+  // Expose Prometheus metrics internally (no auth required)
+  app.get('/metrics', async (_req: Request, res: Response) => {
+    res.set('Content-Type', register.contentType);
+    res.end(await register.metrics());
+  });
+
   app.use('/api/v1/survey', surveyRouter);
 
   // ── Auth Middleware ───────────────────────────────────────────────────────
@@ -77,6 +86,9 @@ export function buildApp(): Application {
       return;
     }
 
+    // Default 500 handler — Track explicitly in Prometheus
+    httpRequestErrorsTotal.inc({ method: _req.method, path: _req.path });
+    
     res.status(500).json({
       error: process.env.NODE_ENV === 'production' ? 'Internal Server Error' : err.message,
     });
