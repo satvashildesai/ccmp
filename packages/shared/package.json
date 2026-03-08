@@ -2,7 +2,9 @@
   "name": "@ccmp/shared",
   "version": "1.0.0",
   "main": "src/index.ts",
-  "dependencies": {},
+  "dependencies": {
+    "bullmq": "^5.7.0"
+  },
   "devDependencies": {
     "typescript": "^5.4.0"
   }

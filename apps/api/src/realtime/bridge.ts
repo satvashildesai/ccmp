@@ -22,6 +22,15 @@ export async function startRealtimeBridge(io: SocketIOServer): Promise<void> {
       const payload = JSON.parse(message);
       switch (channel) {
         case 'case:assigned':
+          // Start SLA monitoring immediately upon assignment 
+          import('../modules/sla/sla.service').then(({ slaService }) => {
+            if (payload.caseId && payload.slaPolicyId && payload.createdAt) {
+              slaService.attachSlaToCase(payload.caseId, payload.slaPolicyId, new Date(payload.createdAt)).catch(
+                (e: any) => logger.error({ err: e, caseId: payload.caseId }, 'SLA Attachment failed on assignment broadcast')
+              );
+            }
+          }).catch((e: any) => logger.error({ err: e }, 'Failed to lazy load SLA service'));
+          
           // Notify specific agent
           io.to(`agent:${payload.agentId}`).emit('case:assigned', payload);
           break;

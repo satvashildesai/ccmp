@@ -5,6 +5,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { buildApp } from './app';
 import { logger } from './lib/logger';
+import { slaRouter } from './modules/sla/sla.router';
 
 const PORT = parseInt(process.env.API_PORT || '4000', 10);
 
