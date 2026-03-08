@@ -6,6 +6,7 @@ import { logger } from './lib/logger.js';
 import { AppError } from './lib/errors.js';
 import { authenticate, requireRole } from './middleware/auth.js';
 import { metricsMiddleware, register, httpRequestErrorsTotal } from './middleware/metrics.js';
+import { applySecurityMiddleware } from './middleware/security.js';
 import { prismaRead } from '@ccmp/database';
 
 import { casesRouter } from './modules/cases/cases.router.js';
@@ -23,6 +24,7 @@ export function buildApp(): { app: Application; httpServer: http.Server } {
   const httpServer = http.createServer(app);
 
   // ── Middleware ──────────────────────────────────────────────────────────
+  applySecurityMiddleware(app);
   app.use(pinoHttp({ logger }));
   app.use(metricsMiddleware);
   app.use(express.json({ limit: '10mb' }));

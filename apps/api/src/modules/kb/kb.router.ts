@@ -1,22 +1,12 @@
 import { Router } from 'express';
 import { prismaRead, prismaWrite, indexArticle, deleteArticleIndex } from '@ccmp/database';
 import { requireRole } from '../../middleware/auth.js';
-import { z } from 'zod';
+import { validateBody } from '../../middleware/validate.js';
+import { CreateArticleSchema, UpdateArticleSchema } from './kb.dto.js';
 import { NotFoundError } from '../../lib/errors.js';
 import { logger } from '../../lib/logger.js';
 
 export const kbRouter = Router();
-
-// Zod schemas
-const createArticleSchema = z.object({
-  title: z.string().min(5).max(255),
-  content: z.string().min(10),
-  category: z.string().min(1).max(100),
-  tags: z.array(z.string()).max(20).optional(),
-  isPublished: z.boolean().default(false),
-});
-
-const updateArticleSchema = createArticleSchema.partial();
 
 const AUTHOR_ROLES = ['SUPERVISOR', 'OPERATIONS_MANAGER', 'ADMIN'];
 
@@ -95,14 +85,8 @@ kbRouter.get('/articles/:id', async (req, res) => {
 });
 
 // ── POST /kb/articles (SUPERVISOR+) ──────────────────────────────────────────
-kbRouter.post('/articles', requireRole(AUTHOR_ROLES), async (req, res) => {
-  const parsed = createArticleSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
-    return;
-  }
-
-  const { title, content, category, tags, isPublished } = parsed.data;
+kbRouter.post('/articles', requireRole(AUTHOR_ROLES), validateBody(CreateArticleSchema), async (req, res) => {
+  const { title, content, category, tags, isPublished } = req.body;
 
   const article = await prismaWrite.kbArticle.create({
     data: {
@@ -122,16 +106,9 @@ kbRouter.post('/articles', requireRole(AUTHOR_ROLES), async (req, res) => {
 });
 
 // ── PATCH /kb/articles/:id (SUPERVISOR+) ─────────────────────────────────────
-kbRouter.patch('/articles/:id', requireRole(AUTHOR_ROLES), async (req, res) => {
+kbRouter.patch('/articles/:id', requireRole(AUTHOR_ROLES), validateBody(UpdateArticleSchema), async (req, res) => {
   const { id } = req.params;
-
-  const parsed = updateArticleSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
-    return;
-  }
-
-  const payload: any = { ...parsed.data };
+  const payload: any = { ...req.body };
 
   if (payload.isPublished === true) {
     payload.publishedAt = new Date();

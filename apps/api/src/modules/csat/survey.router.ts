@@ -2,17 +2,13 @@ import { Router } from 'express';
 import { prismaRead, prismaWrite } from '@ccmp/database';
 import { logger } from '../../lib/logger.js';
 import jwt from 'jsonwebtoken';
-import { z } from 'zod';
+import { validateBody } from '../../middleware/validate.js';
+import { SurveyResponseSchema } from './survey.dto.js';
 import { BadRequestError, NotFoundError } from '../../lib/errors.js';
 
 export const surveyRouter = Router();
 
-// Validation schema for survey response
-const surveyResponseSchema = z.object({
-  token: z.string().min(1),
-  score: z.number().int().min(1).max(5),
-  feedback: z.string().max(4000).optional(),
-});
+
 
 /**
  * Helper to verify and decode CSAT JWT tokens (HS256)
@@ -61,14 +57,8 @@ surveyRouter.get('/:token', async (req, res) => {
 
 // ── POST /survey/respond ──────────────────────────────────────────────────────
 // Public endpoint. Submit survey response.
-surveyRouter.post('/respond', async (req, res) => {
-  const parsed = surveyResponseSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
-    return;
-  }
-
-  const { token, score, feedback } = parsed.data;
+surveyRouter.post('/respond', validateBody(SurveyResponseSchema), async (req, res) => {
+  const { token, score, feedback } = req.body;
 
   // 1. Verify token structure
   const payload = verifySurveyToken(token);

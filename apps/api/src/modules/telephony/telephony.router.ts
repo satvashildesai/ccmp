@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
 import { authenticate } from '../../middleware/auth.js';
+import { validateBody } from '../../middleware/validate.js';
+import { TelephonyActionSchema } from './telephony.dto.js';
 import { EslAdapter } from './esl.adapter.js';
 import { logger } from '../../lib/logger.js';
 
@@ -33,9 +35,8 @@ telephonyRouter.get('/credentials', authenticate, (req: any, res) => {
 });
 
 // ── POST /pause ───────────────────────────────────────────────────────────────
-telephonyRouter.post('/pause', authenticate, async (req: any, res) => {
+telephonyRouter.post('/pause', authenticate, validateBody(TelephonyActionSchema), async (req: any, res) => {
   const { callUuid } = req.body;
-  if (!callUuid) return res.status(400).json({ error: 'callUuid required' });
   if (!activeEslAdapter) return res.status(500).json({ error: 'ESL Adapter not initialized' });
 
   try {
@@ -48,9 +49,8 @@ telephonyRouter.post('/pause', authenticate, async (req: any, res) => {
 });
 
 // ── POST /resume ──────────────────────────────────────────────────────────────
-telephonyRouter.post('/resume', authenticate, async (req: any, res) => {
+telephonyRouter.post('/resume', authenticate, validateBody(TelephonyActionSchema), async (req: any, res) => {
   const { callUuid } = req.body;
-  if (!callUuid) return res.status(400).json({ error: 'callUuid required' });
   if (!activeEslAdapter) return res.status(500).json({ error: 'ESL Adapter not initialized' });
 
   try {
@@ -64,9 +64,8 @@ telephonyRouter.post('/resume', authenticate, async (req: any, res) => {
 
 // ── POST /hold ────────────────────────────────────────────────────────────────
 // Browser notifies server when agent puts call on hold (for audit logging).
-telephonyRouter.post('/hold', authenticate, async (req: any, res) => {
+telephonyRouter.post('/hold', authenticate, validateBody(TelephonyActionSchema), async (req: any, res) => {
   const { callUuid } = req.body;
-  if (!callUuid) return res.status(400).json({ error: 'callUuid required' });
 
   try {
     const { prismaWrite } = await import('@ccmp/database');

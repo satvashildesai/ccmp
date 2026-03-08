@@ -1,7 +1,7 @@
 {
   "realm": "ccmp",
   "enabled": true,
-  "sslRequired": "external",
+  "sslRequired": "all",
   "bruteForceProtected": true,
   "failureFactor": 10,
   "maxFailureWaitSeconds": 900,
@@ -73,6 +73,13 @@
       "alias": "UPDATE_PASSWORD",
       "name": "Update Password",
       "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": true
+    },
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure Totp",
+      "providerId": "CONFIGURE_TOTP",
       "enabled": true,
       "defaultAction": true
     }

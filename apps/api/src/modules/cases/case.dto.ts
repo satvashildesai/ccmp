@@ -26,6 +26,12 @@ export const ListCasesQuerySchema = z.object({
   channel: z.enum(['PHONE','EMAIL','CHAT','SOCIAL','WALK_IN']).optional(),
 });
 
+export const CreateCaseNoteSchema = z.object({
+  content: z.string().min(1).max(10000),
+  isInternal: z.boolean().default(true),
+});
+
 export type CreateCaseDto = z.infer<typeof CreateCaseSchema>;
 export type UpdateStatusDto = z.infer<typeof UpdateStatusSchema>;
 export type ListCasesQuery = z.infer<typeof ListCasesQuerySchema>;
+export type CreateCaseNoteDto = z.infer<typeof CreateCaseNoteSchema>;

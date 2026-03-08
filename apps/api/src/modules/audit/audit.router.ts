@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { requireRole } from '../../middleware/auth.js';
+import { validateBody } from '../../middleware/validate.js';
 import { auditService } from './audit.service.js';
+import { AuditExportSchema } from './audit.dto.js';
 import { logger } from '../../lib/logger.js';
 
 export const auditRouter = Router();
@@ -40,7 +42,7 @@ auditRouter.get('/access-history/:userId', requireRole(AUDIT_ROLES), async (req,
 });
 
 // ── POST /audit/export ────────────────────────────────────────────────────────
-auditRouter.post('/export', requireRole(AUDIT_ROLES), async (req, res) => {
+auditRouter.post('/export', requireRole(AUDIT_ROLES), validateBody(AuditExportSchema), async (req, res) => {
   const exporterId = req.user!.id;
   const { actorId, resourceType, resourceId, action, startDate, endDate } = req.body;
 

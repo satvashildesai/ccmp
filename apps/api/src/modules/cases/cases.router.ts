@@ -1,8 +1,8 @@
 import { Router, Request, Response } from 'express';
 import { authenticate, requireRole } from '../../middleware/auth';
 import { validateBody, validateQuery } from '../../middleware/validate';
-import { CaseService } from './case.service';
-import { CreateCaseSchema, UpdateStatusSchema, ListCasesQuerySchema } from './case.dto';
+import { CaseService } from './case.service.js';
+import { CreateCaseSchema, UpdateStatusSchema, ListCasesQuerySchema, CreateCaseNoteSchema } from './case.dto.js';
 import { meiliClient } from '@ccmp/database';
 
 export const casesRouter = Router();
@@ -84,7 +84,7 @@ casesRouter.patch('/:id/status', validateBody(UpdateStatusSchema), async (req: R
   res.json(updatedCase);
 });
 
-casesRouter.post('/:id/notes', async (_req: Request, res: Response) => {
+casesRouter.post('/:id/notes', validateBody(CreateCaseNoteSchema), async (_req: Request, res: Response) => {
   res.status(501).json({ error: 'Not Implemented' });
 });
 
