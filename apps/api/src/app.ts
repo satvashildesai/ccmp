@@ -12,6 +12,7 @@ import { qaRouter } from './modules/qa/qa.router.js';
 import { auditRouter } from './modules/audit/audit.router.js';
 import { surveyRouter } from './modules/csat/survey.router.js';
 import { kbRouter } from './modules/kb/kb.router.js';
+import { reportsRouter } from './modules/reports/reports.router.js';
 import { auditSelf } from './middleware/auditSelf.js';
 
 export function buildApp(): Application {
@@ -43,6 +44,7 @@ export function buildApp(): Application {
   app.use('/api/v1/qa', qaRouter);
   app.use('/api/v1/audit', auditRouter);
   app.use('/api/v1/kb', kbRouter);
+  app.use('/api/v1/reports', reportsRouter);
 
   // ── 404 handler ─────────────────────────────────────────────────────────
   app.use((_req: Request, res: Response) => {
