@@ -9,6 +9,10 @@ import { casesRouter } from './modules/cases/cases.router.js';
 import { recordingsRouter } from './modules/recordings/recordings.router.js';
 import { supervisorRouter } from './modules/supervisor/supervisor.router.js';
 import { qaRouter } from './modules/qa/qa.router.js';
+import { auditRouter } from './modules/audit/audit.router.js';
+import { surveyRouter } from './modules/csat/survey.router.js';
+import { kbRouter } from './modules/kb/kb.router.js';
+import { auditSelf } from './middleware/auditSelf.js';
 
 export function buildApp(): Application {
   const app = express();
@@ -23,14 +27,22 @@ export function buildApp(): Application {
     res.json({ status: 'ok', ts: new Date().toISOString(), version: process.env.npm_package_version });
   });
 
+  // ── Public Routes ─────────────────────────────────────────────────────────
+  app.use('/api/v1/survey', surveyRouter);
+
   // ── Auth Middleware ───────────────────────────────────────────────────────
   app.use('/api/v1', authenticate);
+
+  // ── Audit Logging Middleware ──────────────────────────────────────────────
+  app.use('/api/v1', auditSelf);
 
   // ── Routes ────────────────────────────────────────────────────────────────
   app.use('/api/v1/cases', casesRouter);
   app.use('/api/v1/recordings', recordingsRouter);
   app.use('/api/v1/supervisor', supervisorRouter);
   app.use('/api/v1/qa', qaRouter);
+  app.use('/api/v1/audit', auditRouter);
+  app.use('/api/v1/kb', kbRouter);
 
   // ── 404 handler ─────────────────────────────────────────────────────────
   app.use((_req: Request, res: Response) => {

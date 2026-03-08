@@ -1,0 +1,93 @@
+node.exe : [33mThe CJS build of Vite's Node API is 
+deprecated. See https://vite.dev/guide/troubleshooting.h
+tml#vite-cjs-node-api-deprecated for more details.[39m
+At line:1 char:1
++ & "C:\nvm4w\nodejs/node.exe" 
+"C:\nvm4w\nodejs/node_modules/npm/bin/np ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([33mThe C 
+   JS bu...e details.[39m:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+[7m[1m[36m RUN [39m[22m[27m [36mv1.6.1[39m [90mC:/z/wp/projects/contact_support/ccmp/apps/api[39m
+
+ [33m???[39m src/__tests__/kb.router.test.ts [2m ([22m[2m6 tests[22m [2m|[22m [31m2 failed[39m[2m)[22m[90m 85[2mms[22m[39m
+[31m   [33m???[31m src/__tests__/kb.router.test.ts[2m > [22mKnowledge Base Router[2m > [22mPOST /kb/articles[2m > [22mblocks AGENT role from creating article[39m
+[31m     ??? expected 401 to be 403 // Object.is equality[39m
+[31m   [33m???[31m src/__tests__/kb.router.test.ts[2m > [22mKnowledge Base Router[2m > [22mPOST /kb/articles[2m > [22mallows SUPERVISOR role to create article[39m
+[31m     ??? expected 401 to be 201 // Object.is equality[39m
+
+[31m?????????????????????[1m[7m Failed Tests 2 
+[27m[22m?????????????????????[39m
+
+[31m[1m[7m FAIL [27m[22m[39m 
+src/__tests__/kb.router.test.ts[2m > [22mKnowledge 
+Base Router[2m > [22mPOST /kb/articles[2m > 
+[22mblocks AGENT role from creating article
+[31m[1mAssertionError[22m: expected 401 to be 403 // 
+Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 403[39m
+[31m+ 401[39m
+
+[36m [2m???[22m 
+src/__tests__/kb.router.test.ts:[2m121:26[22m[39m
+    [90m119| [39m    [34mit[39m([32m'blocks AGENT 
+role from creating article'[39m[33m,[39m 
+[35masync[39m () [33m=>[39m {
+    [90m120| [39m      [35mconst[39m res 
+[33m=[39m [35mawait[39m [34mrequest[39m(app)[33m.
+[39m[34mpost[39m([32m'/kb/articles'[39m)[33m.[39m
+[35mset[39m([32m'x-mock-[39m???
+    [90m121| [39m      [34mexpect[39m(res[33m.[39m
+status)[33m.[39m[34mtoBe[39m([34m403[39m)[33m;[3
+9m
+    [90m   | [39m                         [31m^[39m
+    [90m122| [39m    })[33m;[39m
+    [90m123| [39m
+
+[31m[2m???????????????????????????????????????????????
+?????????????????????????[1/2]???[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m 
+src/__tests__/kb.router.test.ts[2m > [22mKnowledge 
+Base Router[2m > [22mPOST /kb/articles[2m > 
+[22mallows SUPERVISOR role to create article
+[31m[1mAssertionError[22m: expected 401 to be 201 // 
+Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 201[39m
+[31m+ 401[39m
+
+[36m [2m???[22m 
+src/__tests__/kb.router.test.ts:[2m128:26[22m[39m
+    [90m126| [39m
+    [90m127| [39m      [35mconst[39m res 
+[33m=[39m [35mawait[39m [34mrequest[39m(app)[33m.
+[39m[34mpost[39m([32m'/kb/articles'[39m)[33m.[39m
+[35mset[39m([32m'x-mock-[39m???
+    [90m128| [39m      [34mexpect[39m(res[33m.[39m
+status)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[3
+9m
+    [90m   | [39m                         [31m^[39m
+    [90m129| [39m      [34mexpect[39m(prismaWrite[3
+3m.[39mkbArticle[33m.[39mcreate)[33m.[39m[34mtoHav
+eBeenCalled[39m()[33m;[39m
+    [90m130| [39m    })[33m;[39m
+
+[31m[2m???????????????????????????????????????????????
+?????????????????????????[2/2]???[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m4 passed[39m[22m[90m (6)[39m
+[2m   Start at [22m 17:04:18
+[2m   Duration [22m 1.96s[2m (transform 227ms, setup 0ms, collect 1.07s, tests 85ms, environment 0ms, prepare 324ms)[22m
+
