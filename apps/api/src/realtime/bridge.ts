@@ -1,6 +1,6 @@
 import { Server as SocketIOServer } from 'socket.io';
 import { createClient } from 'redis';
-import { logger } from '../lib/logger';
+import { logger } from '../lib/logger.js';
 
 const CHANNELS = [
   'case:new',
@@ -23,7 +23,7 @@ export async function startRealtimeBridge(io: SocketIOServer): Promise<void> {
       switch (channel) {
         case 'case:assigned':
           // Start SLA monitoring immediately upon assignment 
-          import('../modules/sla/sla.service').then(({ slaService }) => {
+          import('../modules/sla/sla.service.js').then(({ slaService }) => {
             if (payload.caseId && payload.slaPolicyId && payload.createdAt) {
               slaService.attachSlaToCase(payload.caseId, payload.slaPolicyId, new Date(payload.createdAt)).catch(
                 (e: any) => logger.error({ err: e, caseId: payload.caseId }, 'SLA Attachment failed on assignment broadcast')

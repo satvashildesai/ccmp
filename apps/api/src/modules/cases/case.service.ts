@@ -74,7 +74,7 @@ export class CaseService {
           queueId: data.queueId,
           slaPolicyId: slaPolicy.id,
           slaDueAt,
-          metadata: data.metadata || {},
+          metadata: (data.metadata || {}) as Prisma.JsonObject,
           status: 'NEW',
         },
       });
@@ -238,7 +238,7 @@ export class CaseService {
       include: {
         assignedTo: { select: { id: true, firstName: true, lastName: true, email: true } },
         team: { select: { id: true, name: true } },
-        caseEvents: { orderBy: { createdAt: 'desc' } }
+        events: { orderBy: { createdAt: 'desc' } }
       }
     });
 

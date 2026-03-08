@@ -154,12 +154,25 @@ services:
     networks:
       - ccmp-network
 
+  # ── FreeSWITCH (Telephony) ───────────────────────────────────────────────
+  freeswitch:
+    image: signalwire/freeswitch:v1.10
+    container_name: ccmp-freeswitch
+    network_mode: host   # Required for RTP media
+    environment:
+      - FREESWITCH_ESL_PASSWORD=${FREESWITCH_ESL_PASSWORD}
+    volumes:
+      - ./config/freeswitch/conf:/etc/freeswitch
+      - freeswitch_recordings:/var/lib/freeswitch/recordings
+    restart: unless-stopped
+
 # ── Named Volumes ─────────────────────────────────────────────────────────────
 volumes:
   postgres_data:
   redis_data:
   minio_data:
   meilisearch_data:
+  freeswitch_recordings:
 
 # ── Networks ──────────────────────────────────────────────────────────────────
 networks:

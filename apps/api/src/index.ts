@@ -3,24 +3,35 @@ import http from 'http';
 import { createClient } from 'redis';
 import { Server as SocketIOServer } from 'socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
-import { buildApp } from './app';
-import { logger } from './lib/logger';
-import { slaRouter } from './modules/sla/sla.router';
+import { buildApp } from './app.js';
+import { logger } from './lib/logger.js';
+import { EslAdapter } from './modules/telephony/esl.adapter.js';
+import { telephonyRouter, setActiveEslAdapter } from './modules/telephony/telephony.router.js';
 
 const PORT = parseInt(process.env.API_PORT || '4000', 10);
 
 async function main() {
   const app = buildApp();
+
+  // ── Telephony ─────────────────────────────────────────────────────────
+  app.use('/api/v1/telephony', telephonyRouter);
+  const eslAdapter = new EslAdapter();
+  setActiveEslAdapter(eslAdapter);
+  eslAdapter.connect().catch((err: any) => logger.error({ err }, 'ESL initial connect failed'));
+
   const httpServer = http.createServer(app);
 
-  // ── Redis clients for Socket.IO adapter ────────────────────────────────
+  // ── Redis clients for Socket.IO adapter ──────────────────────────────
   const pubClient = createClient({ url: process.env.REDIS_URL });
   const subClient = pubClient.duplicate();
   await Promise.all([pubClient.connect(), subClient.connect()]);
 
-  // ── Socket.IO ───────────────────────────────────────────────────────────
+  // ── Socket.IO ─────────────────────────────────────────────────────────
   const io = new SocketIOServer(httpServer, {
-    cors: { origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'], methods: ['GET', 'POST'] },
+    cors: {
+      origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'],
+      methods: ['GET', 'POST'],
+    },
     adapter: createAdapter(pubClient, subClient),
   });
 
@@ -31,30 +42,23 @@ async function main() {
   (global as any).__io = io;
 
   // Real-time Bridge handlers
-  const { startRealtimeBridge } = await import('./realtime/bridge');
-  
+  const { startRealtimeBridge } = await import('./realtime/bridge.js');
+
   io.on('connection', (socket) => {
-    // Agent joins their personal room on connect
-    socket.on('agent:join', (agentId: string) => {
-      socket.join(`agent:${agentId}`);
-    });
-    socket.on('case:watch', (caseId: string) => {
-      socket.join(`case:${caseId}`);
-    });
-    socket.on('supervisor:join', () => {
-      socket.join('supervisors');
-    });
+    socket.on('agent:join', (agentId: string) => socket.join(`agent:${agentId}`));
+    socket.on('case:watch', (caseId: string) => socket.join(`case:${caseId}`));
+    socket.on('supervisor:join', () => socket.join('supervisors'));
   });
 
   // Initialize bridge after HTTP server starts
-  startRealtimeBridge(io).catch((err) => logger.error({ err }, 'Bridge failed to start'));
+  startRealtimeBridge(io).catch((err: any) => logger.error({ err }, 'Bridge failed to start'));
 
-  // ── Start server ─────────────────────────────────────────────────────────
+  // ── Start server ──────────────────────────────────────────────────────
   httpServer.listen(PORT, () => {
     logger.info({ port: PORT }, '🚀 CCMP API started');
   });
 
-  // ── Graceful shutdown ─────────────────────────────────────────────────────
+  // ── Graceful shutdown ─────────────────────────────────────────────────
   const shutdown = (signal: string) => {
     logger.info({ signal }, 'Shutdown signal received');
     httpServer.close(async () => {
@@ -63,7 +67,6 @@ async function main() {
       await subClient.quit();
       process.exit(0);
     });
-    // Force exit after 30s
     setTimeout(() => process.exit(1), 30_000).unref();
   };
 
@@ -73,7 +76,7 @@ async function main() {
   return { app, httpServer, io };
 }
 
-main().catch((err) => {
+main().catch((err: any) => {
   logger.error({ err }, 'Failed to start server');
   process.exit(1);
 });

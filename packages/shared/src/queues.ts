@@ -19,3 +19,5 @@ export const slaQueue = new Queue('sla', queueConfig);
 export const dlqQueue = new Queue('sla-dlq', queueConfig);
 export const csatQueue = new Queue('csat', queueConfig);
 export const maintenanceQueue = new Queue('maintenance', queueConfig);
+export const telephonyQueue = new Queue('telephony', queueConfig);
+
