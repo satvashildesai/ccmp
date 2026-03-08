@@ -121,4 +121,33 @@ describe('CaseService', () => {
       );
     });
   });
+
+  describe('Concurrent Updates', () => {
+    it('should throw ConflictError when two updates race on the same version', async () => {
+      // Both callers see the same case at version 1
+      vi.mocked(prismaRead.case.findUnique).mockResolvedValue({
+        id: 'case-race',
+        status: 'NEW',
+        version: 1,
+      } as any);
+
+      // First update succeeds (count: 1), second fails (count: 0)
+      vi.mocked(prismaWrite.case.updateMany)
+        .mockResolvedValueOnce({ count: 1 })
+        .mockResolvedValueOnce({ count: 0 });
+
+      const results = await Promise.allSettled([
+        caseService.transitionStatus('case-race', 'ASSIGNED', 'actor-1', 1),
+        caseService.transitionStatus('case-race', 'ASSIGNED', 'actor-2', 1),
+      ]);
+
+      // One should succeed, one should throw ConflictError
+      const fulfilled = results.filter(r => r.status === 'fulfilled');
+      const rejected = results.filter(r => r.status === 'rejected');
+
+      expect(fulfilled.length).toBe(1);
+      expect(rejected.length).toBe(1);
+      expect((rejected[0] as PromiseRejectedResult).reason).toBeInstanceOf(ConflictError);
+    });
+  });
 });
