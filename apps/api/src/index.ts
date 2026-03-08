@@ -15,7 +15,7 @@ import jwt from 'jsonwebtoken';
 const PORT = parseInt(process.env.API_PORT || '4000', 10);
 
 async function main() {
-  const app = buildApp();
+  const { app, httpServer } = buildApp();
   await setupIndexes();
 
   // ── Telephony ─────────────────────────────────────────────────────────
@@ -24,7 +24,6 @@ async function main() {
   setActiveEslAdapter(eslAdapter);
   eslAdapter.connect().catch((err: any) => logger.error({ err }, 'ESL initial connect failed'));
 
-  const httpServer = http.createServer(app);
 
   // ── Redis clients for Socket.IO adapter ──────────────────────────────
   const subClient = redisPubSub.duplicate();

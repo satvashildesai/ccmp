@@ -1,5 +1,6 @@
 import 'express-async-errors'; // MUST BE FIRST IMPORT
 import express, { Application, Request, Response, NextFunction } from 'express';
+import http from 'http';
 import pinoHttp from 'pino-http';
 import { logger } from './lib/logger.js';
 import { AppError } from './lib/errors.js';
@@ -17,8 +18,9 @@ import { kbRouter } from './modules/kb/kb.router.js';
 import { reportsRouter } from './modules/reports/reports.router.js';
 import { auditSelf } from './middleware/auditSelf.js';
 
-export function buildApp(): Application {
+export function buildApp(): { app: Application; httpServer: http.Server } {
   const app = express();
+  const httpServer = http.createServer(app);
 
   // ── Middleware ──────────────────────────────────────────────────────────
   app.use(pinoHttp({ logger }));
@@ -115,5 +117,5 @@ export function buildApp(): Application {
     });
   });
 
-  return app;
+  return { app, httpServer };
 }
