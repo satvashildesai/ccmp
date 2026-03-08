@@ -44,6 +44,27 @@ services:
     networks:
       - ccmp-network
 
+  # ── Web Frontend ────────────────────────────────────────────────────────
+  web:
+    image: node:20-alpine
+    container_name: ccmp-web
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "corepack enable && pnpm install && pnpm --filter @ccmp/web dev"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:4000
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.web.rule=PathPrefix(`/`)"
+      - "traefik.http.services.web.loadbalancer.server.port=3000"
+    networks:
+      - ccmp-network
+
   # ── PostgreSQL 16 (Primary) ────────────────────────────────────────────────
   postgres:
     image: bitnami/postgresql:16
