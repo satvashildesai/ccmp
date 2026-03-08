@@ -10,8 +10,10 @@ vi.mock('@ccmp/database', () => ({
     kbArticle: { findMany: vi.fn(), findUnique: vi.fn() },
   },
   prismaWrite: {
-    kbArticle: { create: vi.fn(), update: vi.fn() },
+    kbArticle: { create: vi.fn(), update: vi.fn(), delete: vi.fn() },
   },
+  indexArticle: vi.fn().mockResolvedValue(undefined),
+  deleteArticleIndex: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('../../lib/logger.js', () => ({

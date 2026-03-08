@@ -9,13 +9,13 @@ export const meiliClient = new MeiliSearch({
 });
 
 /**
- * Ensures the `cases` index exists with proper filterable and searchable attributes.
+ * Ensures the `cases` and `kb_articles` indexes exist with proper attributes.
  */
 export async function setupIndexes() {
   try {
+    // ── Cases Index ──────────────────────────────────────────────────────────
     const index = meiliClient.index('cases');
 
-    // These attributes can be used in the `filter` query mechanism (e.g. role-scoping)
     await index.updateFilterableAttributes([
       'status',
       'priority',
@@ -25,7 +25,6 @@ export async function setupIndexes() {
       'queueId',
     ]);
 
-    // These are full-text searchable
     await index.updateSearchableAttributes([
       'subject',
       'description',
@@ -37,6 +36,25 @@ export async function setupIndexes() {
     await index.updateSortableAttributes(['createdAt', 'updatedAt', 'slaDueAt']);
 
     console.log('✅ MeiliSearch: `cases` index configured successfully');
+
+    // ── Knowledge Base Index ─────────────────────────────────────────────────
+    const kbIndex = meiliClient.index('kb_articles');
+
+    await kbIndex.updateFilterableAttributes([
+      'category',
+      'isPublished',
+      'authorId',
+    ]);
+
+    await kbIndex.updateSearchableAttributes([
+      'title',
+      'content',
+      'tags',
+    ]);
+
+    await kbIndex.updateSortableAttributes(['createdAt', 'updatedAt', 'publishedAt', 'viewCount']);
+
+    console.log('✅ MeiliSearch: `kb_articles` index configured successfully');
   } catch (error: any) {
     console.warn(`⚠️ MeiliSearch: Failed to setup indexes (${error.message}). Is Meilisearch running?`);
   }
@@ -44,7 +62,6 @@ export async function setupIndexes() {
 
 /**
  * Upserts a Case document into Meilisearch.
- * Non-blocking: Caught gracefully if the connection drops.
  */
 export async function indexCase(caseData: any) {
   try {
@@ -62,5 +79,27 @@ export async function deleteIndex(caseId: string) {
     await meiliClient.index('cases').deleteDocument(caseId);
   } catch (error: any) {
     console.warn(`⚠️ MeiliSearch: Failed to delete index for case ${caseId} (${error.message})`);
+  }
+}
+
+/**
+ * Upserts a KB Article document into Meilisearch.
+ */
+export async function indexArticle(article: any) {
+  try {
+    await meiliClient.index('kb_articles').addDocuments([article]);
+  } catch (error: any) {
+    console.warn(`⚠️ MeiliSearch: Failed to index article ${article.id} (${error.message})`);
+  }
+}
+
+/**
+ * Removes a KB Article document from Meilisearch.
+ */
+export async function deleteArticleIndex(articleId: string) {
+  try {
+    await meiliClient.index('kb_articles').deleteDocument(articleId);
+  } catch (error: any) {
+    console.warn(`⚠️ MeiliSearch: Failed to delete index for article ${articleId} (${error.message})`);
   }
 }

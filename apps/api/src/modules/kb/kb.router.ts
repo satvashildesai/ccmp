@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { prismaRead, prismaWrite } from '@ccmp/database';
+import { prismaRead, prismaWrite, indexArticle, deleteArticleIndex } from '@ccmp/database';
 import { requireRole } from '../../middleware/auth.js';
 import { z } from 'zod';
 import { NotFoundError } from '../../lib/errors.js';
@@ -7,7 +7,7 @@ import { logger } from '../../lib/logger.js';
 
 export const kbRouter = Router();
 
-// Zod schemas for KB validation
+// Zod schemas
 const createArticleSchema = z.object({
   title: z.string().min(5).max(255),
   content: z.string().min(10),
@@ -21,18 +21,18 @@ const updateArticleSchema = createArticleSchema.partial();
 const AUTHOR_ROLES = ['SUPERVISOR', 'OPERATIONS_MANAGER', 'ADMIN'];
 
 // ── GET /kb/search ────────────────────────────────────────────────────────────
+// AGENT: isPublished=true enforced. SUPERVISOR+: can see drafts.
 kbRouter.get('/search', async (req, res) => {
   const { q, category } = req.query;
   const limit = Math.min(parseInt(req.query.limit as string || '20', 10), 50);
 
-  // Users can only search published articles unless they are authors
   const isAuthor = req.user && AUTHOR_ROLES.includes(req.user.role);
-  
+
   const where: any = {};
   if (!isAuthor) {
-    where.isPublished = true;
+    where.isPublished = true; // AGENT role: only published
   }
-  
+
   if (category) {
     where.category = category as string;
   }
@@ -54,9 +54,10 @@ kbRouter.get('/search', async (req, res) => {
       category: true,
       tags: true,
       viewCount: true,
+      isPublished: true,
       updatedAt: true,
     },
-    orderBy: { viewCount: 'desc' }, // show highly viewed articles first
+    orderBy: { viewCount: 'desc' },
     take: limit,
   });
 
@@ -64,22 +65,20 @@ kbRouter.get('/search', async (req, res) => {
 });
 
 // ── GET /kb/articles/:id ──────────────────────────────────────────────────────
-// Fetch article and automatically increment viewCount (side-effect)
+// Atomic viewCount increment — NOT read-then-write
 kbRouter.get('/articles/:id', async (req, res) => {
   const { id } = req.params;
 
   const isAuthor = req.user && AUTHOR_ROLES.includes(req.user.role);
 
-  // We do this atomic update directly. If it fails due to NotFound, it throws P2025.
   try {
     const article = await prismaWrite.kbArticle.update({
       where: {
         id,
-        // regular agents shouldn't even increment/read unpublished ones directly this way
-        ...(!isAuthor ? { isPublished: true } : {}),
+        ...(!isAuthor ? { isPublished: true } : {}), // AGENT cannot fetch drafts
       },
       data: {
-        viewCount: { increment: 1 },
+        viewCount: { increment: 1 }, // ← atomic, single SQL UPDATE
       },
       include: {
         author: { select: { firstName: true, lastName: true } },
@@ -95,7 +94,7 @@ kbRouter.get('/articles/:id', async (req, res) => {
   }
 });
 
-// ── POST /kb/articles ─────────────────────────────────────────────────────────
+// ── POST /kb/articles (SUPERVISOR+) ──────────────────────────────────────────
 kbRouter.post('/articles', requireRole(AUTHOR_ROLES), async (req, res) => {
   const parsed = createArticleSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -110,21 +109,22 @@ kbRouter.post('/articles', requireRole(AUTHOR_ROLES), async (req, res) => {
       title,
       content,
       category,
-      tags: tags || [],
+      tags: tags ?? [],
       isPublished,
       publishedAt: isPublished ? new Date() : null,
       authorId: req.user!.id,
     },
   });
 
+  indexArticle(article).catch(err => logger.error({ err, id: article.id }, 'Meilisearch indexArticle failed'));
   logger.info({ articleId: article.id, authorId: req.user!.id }, 'KB Article created');
   res.status(201).json(article);
 });
 
-// ── PATCH /kb/articles/:id ────────────────────────────────────────────────────
+// ── PATCH /kb/articles/:id (SUPERVISOR+) ─────────────────────────────────────
 kbRouter.patch('/articles/:id', requireRole(AUTHOR_ROLES), async (req, res) => {
   const { id } = req.params;
-  
+
   const parsed = updateArticleSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten() });
@@ -132,7 +132,7 @@ kbRouter.patch('/articles/:id', requireRole(AUTHOR_ROLES), async (req, res) => {
   }
 
   const payload: any = { ...parsed.data };
-  
+
   if (payload.isPublished === true) {
     payload.publishedAt = new Date();
   } else if (payload.isPublished === false) {
@@ -144,9 +144,28 @@ kbRouter.patch('/articles/:id', requireRole(AUTHOR_ROLES), async (req, res) => {
       where: { id },
       data: payload,
     });
-    
+
+    indexArticle(article).catch(err => logger.error({ err, id }, 'Meilisearch indexArticle failed'));
     logger.info({ articleId: id, editorId: req.user!.id }, 'KB Article updated');
     res.json(article);
+  } catch (err: any) {
+    if (err.code === 'P2025') {
+      throw new NotFoundError(`Knowledge Base article ${id} not found`);
+    }
+    throw err;
+  }
+});
+
+// ── DELETE /kb/articles/:id (ADMIN only) ─────────────────────────────────────
+kbRouter.delete('/articles/:id', requireRole(['ADMIN']), async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    await prismaWrite.kbArticle.delete({ where: { id } });
+
+    deleteArticleIndex(id).catch(err => logger.error({ err, id }, 'Meilisearch deleteArticleIndex failed'));
+    logger.info({ articleId: id, actorId: req.user!.id }, 'KB Article deleted');
+    res.status(204).end();
   } catch (err: any) {
     if (err.code === 'P2025') {
       throw new NotFoundError(`Knowledge Base article ${id} not found`);
