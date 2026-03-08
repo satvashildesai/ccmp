@@ -1,11 +1,12 @@
 import 'express-async-errors'; // MUST BE FIRST IMPORT
 import express, { Application, Request, Response, NextFunction } from 'express';
 import pinoHttp from 'pino-http';
-import { logger } from './lib/logger';
-import { AppError } from './lib/errors';
-import { authenticate } from './middleware/auth';
+import { logger } from './lib/logger.js';
+import { AppError } from './lib/errors.js';
+import { authenticate } from './middleware/auth.js';
 
-import { casesRouter } from './modules/cases/cases.router';
+import { casesRouter } from './modules/cases/cases.router.js';
+import { recordingsRouter } from './modules/recordings/recordings.router.js';
 
 export function buildApp(): Application {
   const app = express();
@@ -23,8 +24,9 @@ export function buildApp(): Application {
   // ── Auth Middleware ───────────────────────────────────────────────────────
   app.use('/api/v1', authenticate);
 
-  // ── Routes (registered in index.ts after buildApp) ──────────────────────
+  // ── Routes ────────────────────────────────────────────────────────────────
   app.use('/api/v1/cases', casesRouter);
+  app.use('/api/v1/recordings', recordingsRouter);
 
   // ── 404 handler ─────────────────────────────────────────────────────────
   app.use((_req: Request, res: Response) => {
