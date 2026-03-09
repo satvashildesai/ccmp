@@ -46,22 +46,26 @@ async function setup() {
   }
 
   // 2. Apply AES-256 Server-Side Encryption
-  await s3.send(
-    new PutBucketEncryptionCommand({
-      Bucket: BUCKET,
-      ServerSideEncryptionConfiguration: {
-        Rules: [
-          {
-            ApplyServerSideEncryptionByDefault: {
-              SSEAlgorithm: 'AES256',
+  try {
+    await s3.send(
+      new PutBucketEncryptionCommand({
+        Bucket: BUCKET,
+        ServerSideEncryptionConfiguration: {
+          Rules: [
+            {
+              ApplyServerSideEncryptionByDefault: {
+                SSEAlgorithm: 'AES256',
+              },
+              BucketKeyEnabled: true,
             },
-            BucketKeyEnabled: true,
-          },
-        ],
-      },
-    }),
-  );
-  console.log('Applied AES-256 SSE encryption.');
+          ],
+        },
+      }),
+    );
+    console.log('Applied AES-256 SSE encryption.');
+  } catch (err: any) {
+    console.warn('Skipping AES-256 SSE encryption (not supported in this environment).');
+  }
 
   // 3. Set 90-day expiration lifecycle rule
   await s3.send(

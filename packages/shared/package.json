@@ -1,6 +1,7 @@
 {
   "name": "@ccmp/shared",
   "version": "1.0.0",
+  "type": "module",
   "main": "src/index.ts",
   "dependencies": {
     "bullmq": "^5.7.0"

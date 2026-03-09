@@ -6,6 +6,7 @@ import { io, Socket } from 'socket.io-client';
 import { useQuery } from '@tanstack/react-query';
 import { fetchServer } from '@/lib/fetch';
 import { SearchBar } from '@/components/SearchBar';
+import { LogoutButton } from '@/components/LogoutButton';
 
 interface QueueData {
   caseCountsByStatus: Record<string, number>;
@@ -67,8 +68,11 @@ export default function SupervisorDashboard() {
           <Title>Live Supervisor Dashboard</Title>
           <Text>Real-time overview of contact center queues, agent state, and SLA health.</Text>
         </div>
-        <div className="w-96">
-          <SearchBar />
+        <div className="flex items-center space-x-4">
+          <div className="w-96">
+            <SearchBar />
+          </div>
+          <LogoutButton />
         </div>
       </div>
 

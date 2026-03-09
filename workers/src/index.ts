@@ -1,3 +1,6 @@
+import './env.js';
+
+
 import { maintenanceQueue } from '@ccmp/shared/src/queues';
 import { slaWorker } from './processors/sla.processor.js';
 import {

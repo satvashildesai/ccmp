@@ -1,6 +1,8 @@
 import { Worker, Job } from 'bullmq';
 import { prismaRead, UserRole } from '@ccmp/database';
-import { render } from '@react-email/render';
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+const { render } = require('@react-email/render');
 // @ts-ignore
 import { sendEmail } from '../../../apps/api/src/lib/email.js';
 // @ts-ignore

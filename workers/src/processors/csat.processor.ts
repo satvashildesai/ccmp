@@ -1,7 +1,9 @@
 import { Worker, Job } from 'bullmq';
 import { prismaWrite, prismaRead } from '@ccmp/database';
 import { logger } from '../logger.js';
-import jwt from 'jsonwebtoken';
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+const jwt = require('jsonwebtoken');
 import nodemailer from 'nodemailer';
 
 const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';

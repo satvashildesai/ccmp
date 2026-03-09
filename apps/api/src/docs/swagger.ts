@@ -2,6 +2,12 @@ import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
 import { Application } from 'express';
 
+import { fileURLToPath } from 'url';
+import { dirname, resolve } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
 const options = {
   definition: {
     openapi: '3.0.0',
@@ -21,7 +27,10 @@ const options = {
     },
     security: [{ bearerAuth: [] }],
   },
-  apis: ['./src/modules/**/*.router.ts', './src/app.ts'],
+  apis: [
+    resolve(__dirname, '../modules/**/*.router.ts').replace(/\\/g, '/'),
+    resolve(__dirname, '../app.ts').replace(/\\/g, '/')
+  ],
 };
 
 export function setupDocs(app: Application) {

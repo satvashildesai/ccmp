@@ -67,15 +67,9 @@ services:
 
   # ── PostgreSQL 16 (Primary) ────────────────────────────────────────────────
   postgres:
-    image: bitnami/postgresql:16
+    image: bitnami/postgresql:latest
     container_name: ccmp-postgres
     restart: unless-stopped
-    command: >
-      postgres
-      -c shared_preload_libraries=pg_stat_statements
-      -c wal_level=logical
-      -c max_replication_slots=5
-      -c max_wal_senders=10
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -100,7 +94,7 @@ services:
 
   # ── PostgreSQL 16 (Read Replica) ───────────────────────────────────────────
   postgres-replica:
-    image: bitnami/postgresql:16
+    image: bitnami/postgresql:latest
     container_name: ccmp-postgres-replica
     restart: unless-stopped
     depends_on:

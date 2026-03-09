@@ -2,7 +2,9 @@ import { Worker, Job } from 'bullmq';
 import { prismaWrite, CaseStatus, UserRole } from '@ccmp/database';
 import { dlqQueue } from '@ccmp/shared/src/queues';
 import { createClient } from 'redis';
-import { renderAsync } from '@react-email/render';
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+const { renderAsync } = require('@react-email/render');
 // @ts-ignore - Importing from sibling app
 import { sendEmail } from '../../../apps/api/src/lib/email.js';
 // @ts-ignore
